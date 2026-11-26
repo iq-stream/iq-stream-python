@@ -132,7 +132,9 @@ Trusted publishing needs, once per package, a publisher on PyPI. Before the proj
 
 The first publish creates the project, owned by the account that added the publisher. A pending publisher does not reserve the name, so publish soon after adding it.
 
-The repository needs the environment `pypi` (its settings, Environments). Add required reviewers to it to approve each release before it uploads, and limit its deployment tags to `*@*`.
+Every package's pending publisher names the same repository, workflow and environment, so PyPI cannot tell them apart. A release uses whichever matching pending publisher PyPI finds first and creates that project, and if that is not the package being released the upload fails with "Non-user identities cannot create new projects". To keep releases predictable, keep a single pending publisher at a time: the one for the package about to be released. PyPI attaches every project it creates this way to one shared trusted publisher, so once all the projects exist, releases of any package need no pending publisher at all.
+
+The repository needs the environment `pypi` (its settings, Environments). Add required reviewers to it to approve each release before it uploads, and limit it to the release tags: under "Deployment branches and tags", "Selected branches and tags", add the rule `*@*` with ref type **Tag**. The form's default is Branch, and a branch rule rejects every release with "Tag ... is not allowed to deploy to pypi due to environment protection rules".
 
 Then:
 
