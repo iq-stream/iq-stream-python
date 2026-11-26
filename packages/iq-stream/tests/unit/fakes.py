@@ -65,10 +65,12 @@ class Pending:
 
 
 class FakeRequest:
-    def __init__(self, stream_id: str, token: str, watch: Watch) -> None:
+    def __init__(self, stream_id: str, token: str, watch: Watch, continues: int | None = None) -> None:
         self.stream_id = stream_id
         self.token = token
         self.watch = watch
+        #: The ``Last-Event-ID`` the request was opened with: ``None`` when it may open the stream.
+        self.continues = continues
         #: Every line written, without its newline; "" is a keepalive.
         self.lines: list[str] = []
         self.ended = False
@@ -120,6 +122,8 @@ class FakeTransport:
         self.post_tokens: list[str] = []
         #: The timeout each short request was given, in seconds.
         self.timeouts: list[float] = []
+        #: The ``Last-Event-ID`` each short request was sent with: ``None`` when it may open the stream.
+        self.continued: list[int | None] = []
         #: Called with each request as it opens, to answer it at once.
         self.on_open: Callable[[FakeRequest, int], None] | None = None
         #: Answers each short request. By default the stream is empty and open, and a close line is accepted.
@@ -129,18 +133,19 @@ class FakeTransport:
         self.sync = _SyncSide(self)
         self.asyncio = _AsyncSide(self)
 
-    def opened(self, stream_id: str, token: str, watch: Watch) -> FakeRequest:
-        request = FakeRequest(stream_id, token, watch)
+    def opened(self, stream_id: str, token: str, watch: Watch, continues: int | None) -> FakeRequest:
+        request = FakeRequest(stream_id, token, watch, continues)
         self.requests.append(request)
         if self.on_open is not None:
             self.on_open(request, len(self.requests) - 1)
         return request
 
-    def posted(self, token: str, body: bytes, timeout: float) -> Answer | Pending:
+    def posted(self, token: str, body: bytes, timeout: float, continues: int | None) -> Answer | Pending:
         text = body.decode()
         self.posts.append(text)
         self.post_tokens.append(token)
         self.timeouts.append(timeout)
+        self.continued.append(continues)
         return self.on_post(text, len(self.posts) - 1)
 
     async def request(self, n: int) -> FakeRequest:
@@ -162,8 +167,10 @@ class _SyncSide:
     def __init__(self, fake: FakeTransport) -> None:
         self._fake = fake
 
-    def stream(self, stream_id: str, token: str, body: Iterator[bytes], watch: Watch) -> Answer:
-        request = self._fake.opened(stream_id, token, watch)
+    def stream(
+        self, stream_id: str, token: str, body: Iterator[bytes], watch: Watch, continues: int | None = None
+    ) -> Answer:
+        request = self._fake.opened(stream_id, token, watch, continues)
         for chunk in body:
             request.record(chunk)
             while request.stalled and not request.answered:
@@ -173,8 +180,10 @@ class _SyncSide:
             time.sleep(0.002)
         return request._answer  # pyright: ignore[reportPrivateUsage]
 
-    def post(self, stream_id: str, token: str, body: bytes, timeout: float, watch: Watch) -> Answer:
-        reply = self._fake.posted(token, body, timeout)
+    def post(
+        self, stream_id: str, token: str, body: bytes, timeout: float, watch: Watch, continues: int | None = None
+    ) -> Answer:
+        reply = self._fake.posted(token, body, timeout, continues)
         if isinstance(reply, Pending):
             while not reply.resolved and not watch.answered():
                 time.sleep(0.002)
@@ -192,8 +201,10 @@ class _AsyncSide:
     def __init__(self, fake: FakeTransport) -> None:
         self._fake = fake
 
-    async def stream(self, stream_id: str, token: str, body: AsyncIterator[bytes], watch: Watch) -> Answer:
-        request = self._fake.opened(stream_id, token, watch)
+    async def stream(
+        self, stream_id: str, token: str, body: AsyncIterator[bytes], watch: Watch, continues: int | None = None
+    ) -> Answer:
+        request = self._fake.opened(stream_id, token, watch, continues)
         async for chunk in body:
             request.record(chunk)
             await _poll(lambda: not request.stalled or request.answered)
@@ -202,8 +213,10 @@ class _AsyncSide:
         assert request._answer is not None  # pyright: ignore[reportPrivateUsage]
         return request._answer  # pyright: ignore[reportPrivateUsage]
 
-    async def post(self, stream_id: str, token: str, body: bytes, timeout: float, watch: Watch) -> Answer:
-        reply = self._fake.posted(token, body, timeout)
+    async def post(
+        self, stream_id: str, token: str, body: bytes, timeout: float, watch: Watch, continues: int | None = None
+    ) -> Answer:
+        reply = self._fake.posted(token, body, timeout, continues)
         if isinstance(reply, Pending):
             await _poll(lambda: reply.resolved or watch.answered())
             return reply.answer

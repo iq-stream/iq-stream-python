@@ -202,7 +202,7 @@ class AsyncPublisher:
             if isinstance(command, Stream):
                 return NO_ANSWER
             token = self._mint("pub", self._stream_id, PUB_TOKEN_TTL)
-            return transport.post(self._stream_id, token, command.body, command.timeout, Watch())
+            return transport.post(self._stream_id, token, command.body, command.timeout, Watch(), command.continues)
 
         try:
             drive(self._writer.finish(), carry_out)
@@ -283,8 +283,10 @@ class AsyncPublisher:
         try:
             token = self._mint("pub", self._stream_id, PUB_TOKEN_TTL)
             if isinstance(command, Stream):
-                return await self._transport.stream(self._stream_id, token, self._body(watch), watch)
-            return await self._transport.post(self._stream_id, token, command.body, command.timeout, watch)
+                return await self._transport.stream(self._stream_id, token, self._body(watch), watch, command.continues)
+            return await self._transport.post(
+                self._stream_id, token, command.body, command.timeout, watch, command.continues
+            )
         finally:
             with self._watch_lock:
                 if self._watch is watch:

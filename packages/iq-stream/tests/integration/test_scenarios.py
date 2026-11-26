@@ -168,6 +168,34 @@ async def test_t6_a_connection_killed_mid_stream_is_continued_and_every_frame_ar
         lossy.close()
 
 
+async def test_a_stream_whose_id_comes_to_lead_to_a_server_that_does_not_hold_it_is_given_up_there(run: Run) -> None:
+    route = Proxy(run.servers.short.url)
+    try:
+        iq = run.client(route.url, keepalive=None)
+        stream_id, subscription = await run.listen(iq, run.servers.short)
+        pub = run.publisher(iq, stream_id)
+        pub.send("a")
+        # The 408 after the read timeout says the stream holds 1 frame; the request that continues it says so too.
+        # Its connection, not only the request, must have reached the proxy before the route changes.
+        await until(lambda: pub.requests == 2 and route.connections == 2, "the request to be reopened after the 408", 6)
+        route.retarget(run.servers.default.url)
+        await until(lambda: not pub.alive, "the publisher to give up at the next 408", 6)
+        assert (pub.error.status, pub.error.code) == (409, "stream_unknown")
+        assert run.errors == [pub.error]
+        assert await run.close(pub) == PublishResult(409, closed=False, error="stream_unknown")
+        assert pub.requests == 3
+
+        token = iq.token("sub", stream_id)
+        elsewhere = await asyncio.to_thread(subscribe, run.servers.default.url, stream_id, token, timeout=1)
+        assert elsewhere.frames == [], "no stream was opened there"
+        assert elsewhere.terminal is None, "nor closed: the subscriber waits for a publisher"
+        received = await subscription
+        assert received.data == ["a"]
+        assert received.terminal == Terminal("iq:fail", {"reason": "publisher_idle", "lastEventId": 1})
+    finally:
+        route.close()
+
+
 async def test_t8_a_quick_run_is_gone_for_a_late_browser_and_min_open_keeps_it(run: Run) -> None:
     async def quick(min_open: float) -> tuple[PublishResult, object]:
         iq = run.client(run.servers.default, min_open=min_open)

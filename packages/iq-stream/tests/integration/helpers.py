@@ -26,11 +26,12 @@ async def until(check: Callable[[], Any], what: str = "the condition", seconds: 
 
 class Proxy:
     """A TCP proxy in front of a server, listening on a local port. ``kill()`` drops every connection through
-    it, which is how a test loses a publisher's connection from the client side without touching the server."""
+    it, which is how a test loses a publisher's connection from the client side without touching the server;
+    ``retarget()`` sends the connections that follow to another server, as when a stream's id comes to lead
+    elsewhere."""
 
     def __init__(self, target: str) -> None:
-        parts = urlsplit(target)
-        self._upstream = (parts.hostname or "127.0.0.1", parts.port or 80)
+        self._upstream = self._address(target)
         self._lock = threading.Lock()
         self._pairs: set[tuple[socket.socket, socket.socket]] = set()
         self._sockets: list[socket.socket] = []
@@ -40,6 +41,14 @@ class Proxy:
         self.url = f"http://127.0.0.1:{self._listener.getsockname()[1]}"
         self._accepting = threading.Thread(target=self._accept, daemon=True)
         self._accepting.start()
+
+    @staticmethod
+    def _address(url: str) -> tuple[str, int]:
+        parts = urlsplit(url)
+        return parts.hostname or "127.0.0.1", parts.port or 80
+
+    def retarget(self, url: str) -> None:
+        self._upstream = self._address(url)
 
     def _accept(self) -> None:
         while True:

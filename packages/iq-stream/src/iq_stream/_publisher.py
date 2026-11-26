@@ -239,8 +239,8 @@ class Publisher:
         try:
             token = self._mint("pub", self._stream_id, PUB_TOKEN_TTL)
             if isinstance(command, Stream):
-                return self._transport.stream(self._stream_id, token, self._body(watch), watch)
-            return self._transport.post(self._stream_id, token, command.body, command.timeout, watch)
+                return self._transport.stream(self._stream_id, token, self._body(watch), watch, command.continues)
+            return self._transport.post(self._stream_id, token, command.body, command.timeout, watch, command.continues)
         finally:
             with self._watch_lock:
                 if self._watch is watch:

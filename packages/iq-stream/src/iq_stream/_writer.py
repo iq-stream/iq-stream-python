@@ -66,6 +66,10 @@ class Settings:
 class Stream:
     """Open the held request, with ``Writer.body()`` as its body, and send back its answer."""
 
+    #: The ``lastEventId`` of the server's last answer for the stream, to send as ``Last-Event-ID``: ``None`` while
+    #: there was none, and the request may open the stream.
+    continues: int | None = None
+
 
 @dataclass(frozen=True)
 class Post:
@@ -73,6 +77,8 @@ class Post:
 
     body: bytes
     timeout: float
+    #: As for ``Stream``.
+    continues: int | None = None
 
 
 @dataclass(frozen=True)
@@ -85,8 +91,6 @@ class Pause:
 
 Command = Stream | Post | Pause
 Program = Generator[Command, Answer, None]
-
-STREAM = Stream()
 
 
 @dataclass(frozen=True)
@@ -106,24 +110,29 @@ class Idle:
 BodyCommand = Write | Idle
 
 
-def post_within(body: bytes, retry: float, within: float = math.inf) -> Generator[Command, Answer, Answer]:
+def post_within(
+    body: bytes, retry: float, within: float = math.inf, continues: int | None = None
+) -> Generator[Command, Answer, Answer]:
     """A short request, retried while the server says "not now" and ``retry`` lasts. ``retry`` bounds the retries
-    only; ``within`` bounds the whole of it, the requests included."""
+    only; ``within`` bounds the whole of it, the requests included. ``continues`` is the publisher's, for a stream it
+    was answered for."""
     started = monotonic()
     deadline = started + within
     retry_until = min(started + retry, deadline)
     tries = 0
     while True:
-        answer = yield Post(body, max(0.001, min(POST_TIMEOUT, deadline - monotonic())))
+        answer = yield Post(body, max(0.001, min(POST_TIMEOUT, deadline - monotonic())), continues)
         if not is_retryable(answer) or monotonic() + backoff(tries) >= retry_until:
             return answer
         yield Pause(backoff(tries), interruptible=False)
         tries += 1
 
 
-def close_stream_within(outcome: Outcome, retry: float, within: float = math.inf) -> Generator[Command, Answer, Answer]:
+def close_stream_within(
+    outcome: Outcome, retry: float, within: float = math.inf, continues: int | None = None
+) -> Generator[Command, Answer, Answer]:
     """A short request holding only a close line."""
-    return post_within(close_line(outcome), retry, within)
+    return post_within(close_line(outcome), retry, within, continues)
 
 
 T = TypeVar("T")
@@ -195,6 +204,10 @@ class Writer:
         self._written = 0
         # Frames the server does not hold, to send first on the next request.
         self._resend: list[bytes] = []
+        # The lastEventId of the server's last answer for this stream. Every request after it sends it back as
+        # Last-Event-ID, so that a server that does not hold the stream (its id now leads elsewhere, or the server
+        # restarted) refuses the request rather than open the stream again, counted from 1. The writer's alone.
+        self._answered_frames: int | None = None
 
         self.frames_sent = 0
         self.bytes_sent = 0
@@ -309,7 +322,7 @@ class Writer:
         while not self._stopped:
             started = monotonic()
             self.requests += 1
-            answer = usable((yield STREAM))
+            answer = self._heard((yield Stream(self._answered_frames)))
             with self._lock:
                 self._in_flight = 0
             if not is_retryable(answer) or monotonic() - started > HEALTHY:
@@ -332,7 +345,7 @@ class Writer:
                     if self._stopped:
                         return
                 tries += 1
-                answer = usable((yield Post(b"", POST_TIMEOUT)))
+                answer = self._heard((yield Post(b"", POST_TIMEOUT, self._answered_frames)))
             if self._stopped:
                 return
 
@@ -343,6 +356,12 @@ class Writer:
                     self._settle(to_result(answer))
                     return
                 self.give_up(refusal(self.stream_id, "the stream is closed", answer), answer, close_it=False)
+                return
+            if answer.status == 409 and answer.body.get("error") == "stream_unknown":
+                # The server does not hold the stream: its id now leads to another server, or this one lost it in a
+                # restart. Its subscribers end where they are, with iq:fail or iq:gone, and there is nothing to close.
+                error = refusal(self.stream_id, "the server does not hold the stream", answer)
+                self.give_up(error, answer, close_it=False)
                 return
             held = last_event_id(answer.body)
             if answer.status in (200, 408) and held is not None:
@@ -377,7 +396,9 @@ class Writer:
             if outcome == "end":
                 # Only a cancellation leaves `end` to send here, and it may have cut the request short: the server
                 # alone knows whether it holds every frame, and an answer with a hole in it ends with `fail`.
-                probe = yield from post_within(b"", self.settings.retry_budget, OUT_OF_BAND)
+                probe = self._heard(
+                    (yield from post_within(b"", self.settings.retry_budget, OUT_OF_BAND, self._answered_frames))
+                )
                 if is_closed(probe.body):
                     closed = probe
                 elif last_event_id(probe.body) != self.frames_sent:
@@ -393,7 +414,7 @@ class Writer:
                     result = replace(result, error=error.code)
             if closed is None:
                 closed = yield from close_stream_within(
-                    outcome, self.settings.retry_budget, max(0.0, deadline - monotonic())
+                    outcome, self.settings.retry_budget, max(0.0, deadline - monotonic()), self._answered_frames
                 )
             if is_closed(closed.body):
                 # The result keeps the status and the code of what went wrong, and says how the stream ended.
@@ -452,6 +473,14 @@ class Writer:
             last_write = self._wrote()
             if final:
                 return
+
+    def _heard(self, answer: Answer) -> Answer:
+        """Takes note of what an answer says the stream holds, for the requests that continue it, and makes it
+        ``usable``."""
+        held = last_event_id(answer.body)
+        if held is not None:
+            self._answered_frames = held
+        return usable(answer)
 
     def _wrote(self) -> float:
         with self._lock:

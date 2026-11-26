@@ -75,6 +75,7 @@ async def test_408_reopens_and_resumes_from_last_event_id_without_a_probe(setup:
     assert (await closing).last_event_id == 5
     assert pub.requests == 3
     assert h.transport.probes == 0
+    assert [first.continues, second.continues, third.continues] == [None, 2, 5], "each continues from the last answer"
     assert h.errors == []
 
 
@@ -114,6 +115,29 @@ async def test_a_lost_connection_is_probed_and_what_the_server_is_missing_is_res
     assert second.data == ["f4", "f5", "f6", "f7"]
     second.respond(200, lastEventId=7, closed=True, outcome="end")
     assert await closing == result(200, last_event_id=7, closed=True, outcome="end")
+    assert h.transport.continued == [None], "the probe of a stream never answered may open it"
+    assert second.continues == 3
+    assert h.errors == []
+
+
+async def test_a_probe_after_an_answer_continues_from_it_and_so_does_the_request_after_the_probe(setup: Setup) -> None:
+    h = setup()
+    pub = h.publisher()
+    for data in "abcd":
+        pub.send(data)
+    first = await h.request(0)
+    await until(lambda: len(first.data) == 4)
+    first.respond(408, lastEventId=2, closed=False, error="read_timeout")
+    second = await h.request(1)
+    await until(lambda: second.data == ["c", "d"])
+    h.transport.on_post = lambda body, n: open_(4)
+    second.respond(0)
+    third = await h.request(2)
+    assert h.transport.posts == [""]
+    assert h.transport.continued == [2], "a lost answer leaves the last one heard"
+    assert third.continues == 4
+    third.respond(200, lastEventId=4, closed=True, outcome="end")
+    assert (await h.close(pub)).last_event_id == 4
     assert h.errors == []
 
 
@@ -360,6 +384,25 @@ async def test_409_stream_closed_is_fatal_and_there_is_nothing_to_close(setup: S
     assert pub.requests == 1
 
 
+async def test_409_stream_unknown_is_fatal_and_there_is_nothing_to_close(setup: Setup) -> None:
+    h = setup()
+    pub = h.publisher()
+    pub.send("a")
+    first = await h.request(0)
+    await until(lambda: len(first.data) == 1)
+    first.respond(408, lastEventId=1, closed=False, error="read_timeout")
+    second = await h.request(1)
+    assert second.continues == 1
+    second.respond(409, error="stream_unknown")
+    await until(lambda: not pub.alive)
+    assert pub.send("b") is False
+    assert await h.close(pub) == result(409, closed=False, error="stream_unknown")
+    assert h.transport.posts == [], "no close line, which would open a stream where it is not"
+    assert [(e.status, e.code, e.stream_id) for e in h.errors] == [(409, "stream_unknown", STREAM)]
+    assert "does not hold the stream" in str(h.errors[0])
+    assert pub.requests == 2
+
+
 async def test_413_stream_too_large_means_the_server_closed_the_stream(setup: Setup) -> None:
     h = setup()
     pub = h.publisher()
@@ -392,6 +435,7 @@ async def test_a_refused_line_leaves_the_stream_open_so_it_is_closed_with_fail_o
         status, last_event_id=1, closed=True, outcome="fail", reason="publisher", error=error
     )
     assert h.transport.posts == ['{"close":"fail"}\n']
+    assert h.transport.continued == [1], "the close continues the stream the answer was about"
     assert [e.code for e in h.errors] == [error]
     assert pub.requests == 1
 

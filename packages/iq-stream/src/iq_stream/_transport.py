@@ -145,25 +145,42 @@ class Watch:
 
 
 class SyncTransport(Protocol):
-    def stream(self, stream_id: str, token: str, body: Iterator[bytes], watch: Watch) -> Answer:
+    """``continues`` is the ``lastEventId`` of the server's last answer for the stream, sent as ``Last-Event-ID`` by a
+    request that continues it: a server that does not hold that stream refuses it with ``409 stream_unknown``, where
+    without the header it would open a new one. ``None`` for a request that may open the stream."""
+
+    def stream(
+        self, stream_id: str, token: str, body: Iterator[bytes], watch: Watch, continues: int | None = None
+    ) -> Answer:
         """A chunked ``POST`` whose body is pulled from ``body`` as it is written. Never raises for the network."""
         ...
 
-    def post(self, stream_id: str, token: str, body: bytes, timeout: float, watch: Watch) -> Answer:
+    def post(
+        self, stream_id: str, token: str, body: bytes, timeout: float, watch: Watch, continues: int | None = None
+    ) -> Answer:
         """A short ``POST`` with its whole body: a probe, a close line, a reservation."""
         ...
 
 
 class AsyncTransport(Protocol):
-    async def stream(self, stream_id: str, token: str, body: AsyncIterator[bytes], watch: Watch) -> Answer: ...
+    """``continues`` as in ``SyncTransport``."""
 
-    async def post(self, stream_id: str, token: str, body: bytes, timeout: float, watch: Watch) -> Answer: ...
+    async def stream(
+        self, stream_id: str, token: str, body: AsyncIterator[bytes], watch: Watch, continues: int | None = None
+    ) -> Answer: ...
+
+    async def post(
+        self, stream_id: str, token: str, body: bytes, timeout: float, watch: Watch, continues: int | None = None
+    ) -> Answer: ...
 
     async def aclose(self) -> None: ...
 
 
-def _headers(token: str) -> dict[str, str]:
-    return {"Authorization": f"Bearer {token}", "Content-Type": "application/x-ndjson", "User-Agent": USER_AGENT}
+def _headers(token: str, continues: int | None) -> dict[str, str]:
+    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/x-ndjson", "User-Agent": USER_AGENT}
+    if continues is not None:
+        headers["Last-Event-ID"] = str(continues)
+    return headers
 
 
 _STREAM_TIMEOUT = httpx.Timeout(connect=CONNECT_TIMEOUT, read=ANSWER_TIMEOUT, write=None, pool=None)
@@ -223,12 +240,14 @@ class SyncHTTP:
                 self._pid = os.getpid()
             return self._client
 
-    def stream(self, stream_id: str, token: str, body: Iterator[bytes], watch: Watch) -> Answer:
+    def stream(
+        self, stream_id: str, token: str, body: Iterator[bytes], watch: Watch, continues: int | None = None
+    ) -> Answer:
         try:
             response = self._http().post(
                 self._connector.url(stream_id),
                 content=body,
-                headers=_headers(token),
+                headers=_headers(token, continues),
                 timeout=_STREAM_TIMEOUT,
                 extensions={"trace": watch.trace},
             )
@@ -236,12 +255,14 @@ class SyncHTTP:
             return NO_ANSWER
         return Answer(response.status_code, parse_body(response.content))
 
-    def post(self, stream_id: str, token: str, body: bytes, timeout: float, watch: Watch) -> Answer:
+    def post(
+        self, stream_id: str, token: str, body: bytes, timeout: float, watch: Watch, continues: int | None = None
+    ) -> Answer:
         try:
             response = self._http().post(
                 self._connector.url(stream_id),
                 content=body,
-                headers=_headers(token),
+                headers=_headers(token, continues),
                 timeout=httpx.Timeout(timeout, connect=min(timeout, CONNECT_TIMEOUT)),
                 extensions={"trace": watch.trace},
             )
@@ -262,12 +283,14 @@ class AsyncHTTP:
             self._client = self._connector.async_client()
         return self._client
 
-    async def stream(self, stream_id: str, token: str, body: AsyncIterator[bytes], watch: Watch) -> Answer:
+    async def stream(
+        self, stream_id: str, token: str, body: AsyncIterator[bytes], watch: Watch, continues: int | None = None
+    ) -> Answer:
         try:
             response = await self._http().post(
                 self._connector.url(stream_id),
                 content=body,
-                headers=_headers(token),
+                headers=_headers(token, continues),
                 timeout=_STREAM_TIMEOUT,
                 extensions={"trace": watch.atrace},
             )
@@ -275,12 +298,14 @@ class AsyncHTTP:
             return NO_ANSWER
         return Answer(response.status_code, parse_body(response.content))
 
-    async def post(self, stream_id: str, token: str, body: bytes, timeout: float, watch: Watch) -> Answer:
+    async def post(
+        self, stream_id: str, token: str, body: bytes, timeout: float, watch: Watch, continues: int | None = None
+    ) -> Answer:
         try:
             response = await self._http().post(
                 self._connector.url(stream_id),
                 content=body,
-                headers=_headers(token),
+                headers=_headers(token, continues),
                 timeout=httpx.Timeout(timeout, connect=min(timeout, CONNECT_TIMEOUT)),
                 extensions={"trace": watch.atrace},
             )
