@@ -1,6 +1,6 @@
 # iq-stream-python
 
-Python packages for the [IQ-Stream server](https://github.com/neuron-core/iq-stream), which relays an agent's answer from a backend to browsers over Server-Sent Events. The browser side, and the TypeScript publisher, are in [iq-stream-js](https://github.com/neuron-core/iq-stream-js).
+Python packages for the [IQ-Stream server](https://iq-stream.dev), which relays an agent's answer from a backend to browsers over Server-Sent Events. The browser side, and the TypeScript publisher, are in [iq-stream-js](https://github.com/neuron-core/iq-stream-js).
 
 | Package | Import | Python | |
 | --- | --- | --- | --- |
