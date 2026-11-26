@@ -30,61 +30,7 @@ Build backends ignore `tool.uv.sources`, so the wheel an adapter publishes depen
 
 ## Development
 
-You need [uv](https://docs.astral.sh/uv/), Python 3.10 to 3.13, and Docker for the integration tests. From a package's directory:
-
-```sh
-uv sync                                    # .venv with the dev group, from uv.lock
-uv run ruff check . && uv run ruff format --check .
-uv run pyright src                         # strict
-uv run pytest tests/unit                   # no network, no Docker
-uv run pytest tests/integration            # against the two servers below
-uv build                                   # sdist and wheel into dist/
-uv run --python 3.10 pytest tests/unit     # on another Python (uv rebuilds .venv for it)
-```
-
-The integration tests run against two real IQ-Stream servers: one with default settings on port 8080 and one with short timeouts and small limits on port 8081 (the settings of `iq_stream.testing.SHORT_SETTINGS`). Start and stop them from the repository's root:
-
-```sh
-python3 scripts/servers.py start           # in Docker, from IQ_STREAM_TEST_IMAGE (default ghcr.io/neuron-core/iq-stream:1)
-python3 scripts/servers.py stop
-```
-
-The tests find servers by themselves: the ones `IQ_STREAM_TEST_URL` and `IQ_STREAM_TEST_SHORT_URL` name, else those answering on the two ports, else containers they start and remove. `IQ_STREAM_TEST_APP_KEY` and `IQ_STREAM_TEST_APP_SECRET` override the credentials (`demo-app`, `test-app-secret-0123456789abcdef0123`). The tests that kill or restart a server start a container of their own on a free port. An adapter's suite gets the same servers through the core's pytest plugin (`pytest_plugins = ["iq_stream.testing.pytest_plugin"]` in its `tests/conftest.py`); see the core's README.
-
-CI (`.github/workflows/ci.yml`) runs, for every `packages/*/pyproject.toml`, lint, types, unit tests and the build on each Python its classifiers name, and the integration tests on the lowest and the highest; `scripts/ci_matrix.py` reads the list. It also runs each package's unit tests on its lowest Python against the lowest versions of its dependencies, which the package declares in `[tool.iq-stream] floor` (`uv sync --locked`, then `uv pip install` of those pins, then `uv run --no-sync pytest tests/unit`), so that the ranges published on PyPI are ranges that ran. The adapters' integration jobs check out [iq-stream-js](https://github.com/neuron-core/iq-stream-js) and build its browser package, so that their front-end contract tests feed what a real subscriber received to the real browser library. Locally those tests skip unless `IQ_STREAM_JS_DIR` points at such a checkout (`npm ci && npm run build -w packages/iq-stream` in it) and `node` is on the `PATH`. CI pulls the server image with the workflow's own token, so the package on GitHub must give this repository read access (its settings, "Manage Actions access"), or be public.
-
-### Adding an adapter
-
-1. `packages/<name>/` with `pyproject.toml` (hatchling, the classifiers of the Pythons it supports, `iq-stream>=0.1.0,<0.2`, the `tool.uv.sources` entry above), `README.md`, a copy of `LICENSE`, `src/<import path>/py.typed`, `tests/conftest.py` with the core's pytest plugin, `tests/unit/` and `tests/integration/` (test files with names of their own: the two directories share one import path), then `uv lock`.
-2. In its `pyproject.toml`, the lowest version of each dependency whose range it states, which CI runs its unit tests against:
-
-   ```toml
-   [tool.iq-stream]
-   floor = ["agno==2.9.0", "ag-ui-protocol==0.1.15"]
-   ```
-
-   Pin the versions you develop against in `uv.lock` only (`uv lock --upgrade-package`), not in `[tool.uv] constraint-dependencies`: `uv pip install` applies those from the package's directory, and an exact pin there makes the floor unsatisfiable.
-3. Its entry in `.github/dependabot.yml`, and its row in the table above.
-
-CI and releases pick it up from its directory.
-
-## Releasing
-
-Each package is released by itself, from GitHub Actions (`.github/workflows/release.yml`), when a tag `<package>@<version>` is pushed:
-
-```sh
-# set version = "0.1.1" in packages/iq-stream/pyproject.toml, then relock every package:
-for package in packages/*/; do (cd "$package" && uv lock); done
-git commit -am "iq-stream 0.1.1"
-git tag iq-stream@0.1.1
-git push origin main iq-stream@0.1.1
-```
-
-Every package, not only the one released: an adapter's `uv.lock` records the version of the core it takes from `../iq-stream`, and CI, which the release runs first, syncs each package with `--locked`.
-
-The workflow checks the tag against the package's `pyproject.toml`, runs the whole of CI, builds with `uv build`, and publishes to PyPI by trusted publishing, with attestations. A pre-release version in PEP 440's terms (`0.2.0b1`, `0.2.0rc1`) is published as such: pip installs it only when asked for it. When an adapter needs a newer core, release the core first and raise the adapter's range.
-
-Trusted publishing needs, once per package, a publisher on PyPI. For a package not yet on PyPI, add a pending publisher (your account, Publishing): project name (`iq-stream`, `iq-stream-agno`, ...), owner `neuron-core`, repository `iq-stream-python`, workflow `release.yml`, environment `pypi`. The repository needs the environment `pypi` (settings, Environments); add required reviewers to it to approve each release.
+How to set up a package, run the test servers, add an adapter and release is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
