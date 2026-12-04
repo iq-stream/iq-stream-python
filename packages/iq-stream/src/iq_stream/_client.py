@@ -7,11 +7,11 @@ import os
 import re
 import ssl
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Generator
 from typing import Literal
 from urllib.parse import urlsplit
 
-from ._answer import Answer, PublishResult, refusal, to_result
+from ._answer import NO_ANSWER, Answer, PublishResult, refusal, to_result
 from ._apublisher import AsyncPublisher
 from ._core import PUB_TOKEN_TTL, Core
 from ._errors import IQError
@@ -30,7 +30,17 @@ from ._publisher import Publisher
 from ._token import claims, new_stream_id, sign
 from ._token import verify as verify_token
 from ._transport import AsyncHTTP, AsyncTransport, Connector, Watch
-from ._writer import POST_TIMEOUT, Command, Pause, Post, Settings, adrive, close_stream_within, drive
+from ._writer import (
+    RESERVE_RETRY,
+    Command,
+    Pause,
+    Post,
+    Settings,
+    adrive,
+    close_stream_within,
+    drive,
+    reserve_within,
+)
 
 _APP_KEY = re.compile(r"[!-~]{1,256}")
 _TRUE = {"1", "true", "yes", "on"}
@@ -228,24 +238,17 @@ class IQClient:
 
     def reserve(self, stream_id: str) -> PublishResult:
         """Takes a stream out of ``pending`` with one empty POST, for a run that waits in a queue: from then on the
-        stream waits the idle timeout for its publisher, not the pending timeout."""
+        stream waits the idle timeout for its publisher, not the pending timeout. A ``503`` or a lost connection is
+        retried for three seconds at most (and within ``retry_budget``), since a page often waits on the caller."""
         stream_id = check_stream_id(stream_id)
-        answer = self._core.sync_transport().post(
-            stream_id, self._mint("pub", stream_id, PUB_TOKEN_TTL), b"", POST_TIMEOUT, Watch()
-        )
+        answer = self._posts(stream_id, reserve_within(self._reserve_retry()))
         # publisher_active: the run has started already, which is as good as reserved.
         return self._accept(stream_id, answer, "publisher_active")
 
     async def areserve(self, stream_id: str) -> PublishResult:
         """``reserve()`` for asyncio."""
         stream_id = check_stream_id(stream_id)
-        transport = self._core.async_transport()
-        try:
-            answer = await transport.post(
-                stream_id, self._mint("pub", stream_id, PUB_TOKEN_TTL), b"", POST_TIMEOUT, Watch()
-            )
-        finally:
-            await transport.aclose()
+        answer = await self._aposts(stream_id, reserve_within(self._reserve_retry()))
         return self._accept(stream_id, answer, "publisher_active")
 
     def close_stream(self, stream_id: str, outcome: Outcome = "fail") -> PublishResult:
@@ -253,38 +256,47 @@ class IQClient:
         subscribers hear of it at once. A stream that is already closed is left as it is."""
         stream_id = check_stream_id(stream_id)
         program = close_stream_within(check_outcome(outcome), self._core.settings.retry_budget)
-        transport = self._core.sync_transport()
-
-        def carry_out(command: Command) -> Answer:
-            if isinstance(command, Pause):
-                time.sleep(command.seconds)
-                return Answer(0)
-            assert isinstance(command, Post)
-            return transport.post(
-                stream_id, self._mint("pub", stream_id, PUB_TOKEN_TTL), command.body, command.timeout, Watch()
-            )
-
-        return self._accept(stream_id, drive(program, carry_out), "stream_closed")
+        return self._accept(stream_id, self._posts(stream_id, program), "stream_closed")
 
     async def aclose_stream(self, stream_id: str, outcome: Outcome = "fail") -> PublishResult:
         """``close_stream()`` for asyncio."""
         stream_id = check_stream_id(stream_id)
         program = close_stream_within(check_outcome(outcome), self._core.settings.retry_budget)
+        return self._accept(stream_id, await self._aposts(stream_id, program), "stream_closed")
+
+    def _reserve_retry(self) -> float:
+        return min(self._core.settings.retry_budget, RESERVE_RETRY)
+
+    def _posts(self, stream_id: str, program: Generator[Command, Answer, Answer]) -> Answer:
+        """Carries out a program of short requests for a stream this process does not publish, blocking."""
+        transport = self._core.sync_transport()
+
+        def carry_out(command: Command) -> Answer:
+            if isinstance(command, Pause):
+                time.sleep(command.seconds)
+                return NO_ANSWER
+            assert isinstance(command, Post)
+            token = self._mint("pub", stream_id, PUB_TOKEN_TTL)
+            return transport.post(stream_id, token, command.body, command.timeout, Watch(), command.continues)
+
+        return drive(program, carry_out)
+
+    async def _aposts(self, stream_id: str, program: Generator[Command, Answer, Answer]) -> Answer:
+        """``_posts()`` on the running loop, over a transport of its own."""
         transport: AsyncTransport = self._core.async_transport()
 
         async def carry_out(command: Command) -> Answer:
             if isinstance(command, Pause):
                 await asyncio.sleep(command.seconds)
-                return Answer(0)
+                return NO_ANSWER
             assert isinstance(command, Post)
             token = self._mint("pub", stream_id, PUB_TOKEN_TTL)
-            return await transport.post(stream_id, token, command.body, command.timeout, Watch())
+            return await transport.post(stream_id, token, command.body, command.timeout, Watch(), command.continues)
 
         try:
-            answer = await adrive(program, carry_out)
+            return await adrive(program, carry_out)
         finally:
             await transport.aclose()
-        return self._accept(stream_id, answer, "stream_closed")
 
     def _accept(self, stream_id: str, answer: Answer, harmless: str) -> PublishResult:
         if answer.status == 200 or (answer.status == 409 and answer.body.get("error") == harmless):

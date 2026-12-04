@@ -54,11 +54,15 @@ def is_closed(body: Mapping[str, object]) -> bool:
     return body.get("closed") is True or body.get("error") == "stream_closed"
 
 
+def is_unavailable(answer: Answer) -> bool:
+    """No answer, or a server (or a proxy before it) that cannot serve the request now: in a cluster, also Redis, a
+    starting server, or the server that runs the stream out of reach. Nothing about the request itself."""
+    return answer.status in (0, 502, 503, 504)
+
+
 def is_retryable(answer: Answer) -> bool:
     """No answer, or one that says "not now": the stream may still be there, so ask again."""
-    return answer.status in (0, 502, 503, 504) or (
-        answer.status == 409 and answer.body.get("error") == "publisher_active"
-    )
+    return is_unavailable(answer) or (answer.status == 409 and answer.body.get("error") == "publisher_active")
 
 
 def usable(answer: Answer) -> Answer:

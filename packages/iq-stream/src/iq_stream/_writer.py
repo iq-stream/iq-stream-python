@@ -23,6 +23,7 @@ from ._answer import (
     PublishResult,
     is_closed,
     is_retryable,
+    is_unavailable,
     last_event_id,
     refusal,
     to_result,
@@ -40,6 +41,9 @@ POST_TIMEOUT = 10.0
 OUT_OF_BAND = 3.0
 #: A request that lived this long was a working one, and its loss starts a new series of retries.
 HEALTHY = 1.0
+#: How long ``reserve()`` retries, at most: it is often called inside the request a page waits on, where every second
+#: of retries is a second of spinner. Enough for a Redis blip, a server starting, or one slow registry call.
+RESERVE_RETRY = 3.0
 
 
 def backoff(tries: int) -> float:
@@ -133,6 +137,23 @@ def close_stream_within(
 ) -> Generator[Command, Answer, Answer]:
     """A short request holding only a close line."""
     return post_within(close_line(outcome), retry, within, continues)
+
+
+def reserve_within(retry: float) -> Generator[Command, Answer, Answer]:
+    """``reserve()``'s empty request, sent again after no answer or a ``503`` for ``retry`` seconds, the last try as
+    they run out. ``409 publisher_active`` is an answer: the run has started. The whole takes no longer than the one
+    request of before could, and sends no ``Last-Event-ID``: it may open the stream."""
+    started = monotonic()
+    retry_until = started + retry
+    deadline = started + POST_TIMEOUT
+    tries = 0
+    while True:
+        answer = yield Post(b"", max(0.001, min(POST_TIMEOUT, deadline - monotonic())))
+        left = retry_until - monotonic()
+        if not is_unavailable(answer) or left <= 0:
+            return answer
+        yield Pause(min(backoff(tries), left), interruptible=False)
+        tries += 1
 
 
 T = TypeVar("T")

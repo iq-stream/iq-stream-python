@@ -142,7 +142,7 @@ IQClient(url=None, app_key=None, app_secret=None, *, public_url=None, keepalive=
 | `new_stream_id()` | 128 random bits as base64url. Never reuse an id for a second answer. Also `iq_stream.new_stream_id()`. |
 | `token(kind, stream_id, ttl=3600)`, `subscribe_url(stream_id, ttl=3600)` | The parts of a ticket. The server refuses a `ttl` beyond its `MAX_TOKEN_TTL_S` (3600 by default). |
 | `verify(kind, token, stream_id)` | Whether a token is one this backend minted for that stream and is still valid. |
-| `reserve(stream_id)`, `areserve(stream_id)` | One empty request that takes the stream out of `pending`. |
+| `reserve(stream_id)`, `areserve(stream_id)` | One empty request that takes the stream out of `pending`. A `503` or a lost connection is retried for three seconds at most, since a page usually waits on the route that calls it. |
 | `close_stream(stream_id, outcome="fail")`, `aclose_stream(...)` | Closes a stream from a process that never had its publisher. |
 
 The client holds no connection and no thread until a publisher or a request needs one, so a worker pool may create it before it forks. It is given the app secret: it belongs to your backend, never to a browser, and the secret never appears in its `repr`, in an error or in a log line.
@@ -175,7 +175,7 @@ A synchronous `Publisher` may be created, used and closed inside a running event
 | `max_frame_bytes` | `65_536` | The limit one line must fit, measured as the server measures it. Lower it to the app's own limit, if it has one. |
 | `on_error` | `"report"` | `"report"`: an error is handed to `error_handler` (else logged once as a warning on the `iq_stream` logger) and the publisher goes inert. `"raise"`: the next `send()` or `close()` raises it. |
 | `error_handler` | `None` | Called once per publisher with the `IQError` it gave up on. |
-| `retry_budget` | `10.0` | Seconds spent retrying a `503`, `502`, `504` or a refused connection. |
+| `retry_budget` | `10.0` | Seconds spent retrying a `503`, `502`, `504` or a refused connection. `reserve()` stops at three seconds, or at this budget when it is shorter. |
 | `takeover_budget` | `65.0` | Seconds spent waiting for the server to let go of a lost request of ours (`409 publisher_active`), which it does after its read timeout. |
 | `replay_frames`, `replay_bytes` | `512`, 4 MiB | What is kept to resend after a lost request. |
 | `queue_bytes` | 8 MiB | Bytes that may wait for the server before the stream is given up. |
