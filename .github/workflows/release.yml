@@ -5,6 +5,7 @@ name: Release
 # integration tests included. PyPI authenticates this workflow by trusted publishing (OIDC), so no PyPI token is
 # stored in the repository. A pre-release version in PEP 440's terms (0.2.0b1, 0.2.0rc1) is published as a
 # pre-release: PyPI marks it so from the version, and pip installs it only when asked for it (--pre, or ==0.2.0b1).
+# Once PyPI has the package, a GitHub Release of the tag follows, with the same files.
 
 on:
   push:
@@ -83,3 +84,49 @@ jobs:
           name: dist
           path: dist/
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+  # The GitHub Release of the tag: the files PyPI got and, as notes, the commits that touched packages/<package> since
+  # that package's previous tag. GitHub's generated notes would instead list the merged pull requests of the whole
+  # repository since its latest release, whichever package that was. A pre-release version is marked one here too.
+  github-release:
+    needs: [tag, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the package's previous tag, and the commits since
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          name="${GITHUB_REF_NAME%@*}"
+          version="${GITHUB_REF_NAME##*@}"
+          previous=$(git describe --tags --abbrev=0 --match "$name@*" "$GITHUB_REF_NAME^" 2>/dev/null || true)
+          {
+            if [ -n "$previous" ]; then
+              # Leaves out the package's own release commits ("iq-stream 0.1.1").
+              changes=$(git log --no-merges --invert-grep --grep="^$name [0-9]" --format='- %s (%h)' \
+                "$previous..$GITHUB_REF_NAME" -- "packages/$name")
+              echo "## Changes since ${previous##*@}"
+              echo
+              echo "${changes:-No changes to packages/$name besides the version.}"
+              echo
+              echo "**Full diff**: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$previous...$GITHUB_REF_NAME"
+            else
+              echo "The first release of $name."
+            fi
+            echo
+            echo "**PyPI**: https://pypi.org/project/$name/$version/"
+          } > notes.md
+          prerelease=()
+          if [[ "$version" =~ (a|b|rc|dev)[0-9]*$ ]]; then
+            prerelease=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "$name $version" --notes-file notes.md \
+            "${prerelease[@]}"

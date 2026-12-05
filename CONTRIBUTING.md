@@ -114,7 +114,7 @@ git push origin main iq-stream@0.1.1
 
 Relock every package, not only the one released: an adapter's `uv.lock` records the version of the core it takes from `../iq-stream`, and CI, which the release runs first, syncs each package with `--locked`.
 
-The workflow checks the tag against the package's `pyproject.toml`, runs the whole of CI, builds with `uv build`, and publishes to PyPI by trusted publishing, with attestations: no PyPI token is stored anywhere. A pre-release version in PEP 440's terms (`0.2.0b1`, `0.2.0rc1`) is published as such: pip installs it only when asked for it. When an adapter needs a newer core, release the core first and raise the adapter's range; a core `0.2.0` needs a release of every adapter, whose ranges stop at `<0.2`.
+The workflow checks the tag against the package's `pyproject.toml`, runs the whole of CI, builds with `uv build`, and publishes to PyPI by trusted publishing, with attestations: no PyPI token is stored anywhere. Then it makes a GitHub Release of the tag, with the files PyPI got and, as notes, the commits that touched the package since its previous tag; if only that job fails, re-run it, since PyPI already has the package. A pre-release version in PEP 440's terms (`0.2.0b1`, `0.2.0rc1`) is published as such: pip installs it only when asked for it, and its GitHub Release is marked a pre-release. When an adapter needs a newer core, release the core first and raise the adapter's range; a core `0.2.0` needs a release of every adapter, whose ranges stop at `<0.2`.
 
 PyPI never takes the same version twice, even after the release is deleted. A broken release is yanked on PyPI (which keeps it for those who pinned it) and followed by the next patch version.
 
