@@ -412,7 +412,7 @@ wheels = [
 
 [[package]]
 name = "iq-stream"
-version = "0.1.1"
+version = "0.1.2"
 source = { editable = "../iq-stream" }
 dependencies = [
     { name = "httpx" },
