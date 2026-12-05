@@ -179,7 +179,7 @@ async def test_a_stream_past_the_servers_byte_limit_fails_open_and_the_answer_is
     ticket = iq_short_client.ticket()
     subscription = subscribe_in_background(iq_servers.short.url, ticket.stream_id, ticket.token)
     saved: list[RunOutcome] = []
-    tokens = [f"word{n} " for n in range(300)]  # far past the short server's 8,192-byte stream
+    tokens = [f"word{n} " for n in range(300)]  # far past the short server's 16,384-byte stream
     outcome = await publish(
         weather_agent(answer_tokens=tokens, token_delay=0).run(user_msg="Weather?"),
         iq_short_client.apublisher(ticket.stream_id),

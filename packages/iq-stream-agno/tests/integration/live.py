@@ -10,7 +10,7 @@ from iq_stream.testing import Subscription, TestServers
 
 
 def short_client(servers: TestServers, **options: Any) -> IQClient:
-    """A client of the short server (2 s read timeout, 1,024-byte frames, 8,192-byte streams)."""
+    """A client of the short server (2 s read timeout, 1,024-byte frames, 16,384-byte streams)."""
     settings: dict[str, Any] = {"min_open": 0.0, "max_frame_bytes": 1024, **options}
     return IQClient(servers.short.url, servers.app_key, servers.app_secret, **settings)
 

@@ -43,7 +43,7 @@ TYPES = [
 
 
 def compact_agent(tool: Any = get_weather, *, delay: float = 0.0) -> Any:
-    """One tool call and a one-word answer: small enough for the short server's 8,192-byte streams."""
+    """One tool call and a one-word answer: small enough for the short server's 16,384-byte streams."""
     model = FakeToolCallingModel(
         messages=iter([AIMessage(content="", tool_calls=[tool_call(tool.name, {"city": "Turin"}, "c1")]), "Done."]),  # type: ignore[list-item]
         token_delay=delay,
@@ -260,14 +260,16 @@ def test_a_subscriber_that_reconnects_mid_run_misses_nothing(iq_client: IQClient
 def test_a_stream_over_the_server_byte_limit_fails_and_the_run_completes(
     iq_short_client: IQClient, iq_servers: TestServers
 ) -> None:
-    ticket, subscription = watch(iq_short_client, iq_servers.short.url)  # 8,192 bytes a stream
+    ticket, subscription = watch(iq_short_client, iq_servers.short.url)
+    words = [f"word{n} " for n in range(200)]  # far past the short server's 16,384-byte stream
+    agent = create_agent(FakeToolCallingModel(messages=iter(["".join(words)]), token_delay=0.01), [])
     seen = 0
     with iq_short_client.publisher(ticket.stream_id) as publisher:
-        for _ in relay(publisher, weather_agent(token_delay=0.01), USER):
+        for _ in relay(publisher, agent, USER):
             seen += 1
     received = subscription.result(10)
 
-    assert seen == len(TYPES) - 1, "the run was read to its end"
+    assert seen == len(words) + 2, "the run was read to its end: a part per word, the last chunk and the update"
     assert received.terminal is not None and received.terminal.event == "iq:fail"
     assert received.terminal.data["reason"] == "too_large"
     assert not publisher.alive and publisher.error is not None

@@ -19,7 +19,7 @@ SHORT_SETTINGS: Mapping[str, str] = MappingProxyType(
         "RETRY_MS": "500",
         "RETENTION_MS": "8000",
         "MAX_FRAME_BYTES": "1024",
-        "MAX_STREAM_BYTES": "8192",
+        "MAX_STREAM_BYTES": "16384",
     }
 )
 

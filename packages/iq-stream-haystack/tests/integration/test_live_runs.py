@@ -265,7 +265,7 @@ def test_a_confirmation_that_waits_past_the_read_timeout_keeps_the_stream(iq_ser
 
 
 def test_a_run_past_the_stream_s_byte_limit_goes_on_unpublished(iq_servers: TestServers) -> None:
-    # The short server holds at most 8,192 bytes per stream: it closes the stream, and the run still ends normally.
+    # The short server holds at most 16,384 bytes per stream: it closes the stream, and the run still ends normally.
     client = IQClient(iq_servers.short.url, iq_servers.app_key, iq_servers.app_secret, min_open=0, max_frame_bytes=1024)
     words = [f"word{n} " for n in range(600)]
     agent = Agent(chat_generator=ScriptedChatGenerator([text_turn(words)]))

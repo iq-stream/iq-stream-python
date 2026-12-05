@@ -215,7 +215,7 @@ async def test_ag_ui_frames_of_a_tool_that_changes_its_arguments_in_place_rebuil
 async def test_split_frames_rebuild_the_whole_answer_and_arguments_in_stream_agent(
     iq_servers: TestServers, tmp_path: Path
 ) -> None:
-    # A client held to 1,024-byte frames, the short server's limit, on the default server: the short one's 8 KiB of
+    # A client held to 1,024-byte frames, the short server's limit, on the default server: the short one's 16 KiB of
     # stream memory is too little for this run.
     client = IQClient(
         iq_servers.default.url, iq_servers.app_key, iq_servers.app_secret, min_open=0, max_frame_bytes=1024

@@ -31,7 +31,7 @@ SHORT_SETTINGS = {
     "RETRY_MS": "500",
     "RETENTION_MS": "8000",
     "MAX_FRAME_BYTES": "1024",
-    "MAX_STREAM_BYTES": "8192",
+    "MAX_STREAM_BYTES": "16384",
 }
 DEFAULT_IMAGE = "ghcr.io/neuron-core/iq-stream:1"
 RECORD = Path(__file__).with_name(".servers.json")
