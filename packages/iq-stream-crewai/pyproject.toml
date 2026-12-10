@@ -52,13 +52,8 @@ dev = [
     "uvicorn>=0.30",
 ]
 
-# uv.lock holds the versions the plan was researched against (crewai 1.15.41, ag-ui-protocol 1.0.0), locked with
-# `uv lock --upgrade-package`: a constraint here would also bind `uv pip install`, which the floor run needs.
-[tool.uv]
-constraint-dependencies = [
-    # chromadb's, through CrewAI: 1.24 declares Python 3.10 but publishes no wheel for it.
-    "onnxruntime<1.24 ; python_full_version < '3.11'",
-]
+# uv.lock holds the versions developed against, and Dependabot proposes newer ones. They are not constraints in
+# [tool.uv], which `uv pip install` would apply to the floor run too.
 
 [tool.uv.sources]
 iq-stream = { path = "../iq-stream", editable = true }
