@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "iq-stream"
-version = "0.1.2"
+version = "0.1.3"
 description = "Python client for the IQ-Stream server: publish an agent's answer to browsers over Server-Sent Events"
 readme = "README.md"
 license = "MIT"
