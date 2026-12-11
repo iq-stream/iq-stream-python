@@ -28,6 +28,21 @@ iq-stream = { path = "../iq-stream", editable = true }
 
 Build backends ignore `tool.uv.sources`, so the wheel an adapter publishes depends on `iq-stream` from PyPI.
 
+## Skills for coding agents
+
+Each package has a skill that teaches a coding agent how to connect it to your application: configure the client, hand the browser its ticket, publish the agent's run and read it in the page.
+
+| Skill | For |
+| --- | --- |
+| [iq-stream-integration](skills/iq-stream-integration/SKILL.md) | `iq-stream`, with any agent framework or your own code |
+| [iq-stream-langchain-integration](skills/iq-stream-langchain-integration/SKILL.md) | `iq-stream-langchain` |
+| [iq-stream-agno-integration](skills/iq-stream-agno-integration/SKILL.md) | `iq-stream-agno` |
+| [iq-stream-crewai-integration](skills/iq-stream-crewai-integration/SKILL.md) | `iq-stream-crewai` |
+| [iq-stream-llamaindex-integration](skills/iq-stream-llamaindex-integration/SKILL.md) | `iq-stream-llamaindex` |
+| [iq-stream-haystack-integration](skills/iq-stream-haystack-integration/SKILL.md) | `iq-stream-haystack` |
+
+Copy the folder of a skill into your agent's skills directory (`.claude/skills/` for Claude Code). The adapter skills build on the core one, so copy it too.
+
 ## Development
 
 How to set up a package, run the test servers, add an adapter and release is in [CONTRIBUTING.md](CONTRIBUTING.md).
