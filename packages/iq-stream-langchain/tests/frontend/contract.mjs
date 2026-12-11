@@ -4,13 +4,13 @@
 //   node contract.mjs <transport|chattransport> <recording.json> <README.md>
 //
 // The recording is the subscriber's frames and terminal event. A FakeEventSource replays them into the real
-// frames() of @neuron-core/iq-stream, so everything from the IQ client up is the code a page runs: the bridges of
+// frames() of @iq-stream/iq-stream, so everything from the IQ client up is the code a page runs: the bridges of
 // langgraph.mjs (the README's), StreamManager (the engine of useStream), chatTransport with AbstractChat (the class
 // behind useChat), and StreamAgent through runAgent() of @ag-ui/client.
 import { readFileSync } from 'node:fs';
-import { StreamAgent } from '@neuron-core/iq-stream/ag-ui';
-import { chatTransport } from '@neuron-core/iq-stream/ai-sdk';
-import { FakeEventSource } from '@neuron-core/iq-stream/client/testing';
+import { StreamAgent } from '@iq-stream/iq-stream/ag-ui';
+import { chatTransport } from '@iq-stream/iq-stream/ai-sdk';
+import { FakeEventSource } from '@iq-stream/iq-stream/client/testing';
 import { MessageTupleManager, StreamManager } from '@langchain/langgraph-sdk/ui';
 import { AbstractChat } from 'ai';
 import { langGraphParts, uiMessageChunks, useStreamEvents } from './langgraph.mjs';

@@ -2,7 +2,7 @@
 libraries (tests/frontend/contract.mjs), which must rebuild the text, the tool call with its arguments and result,
 and how the run ended.
 
-Needs Node and the JavaScript checkout of @neuron-core/iq-stream with its node_modules: set IQ_STREAM_JS_DIR to it.
+Needs Node and the JavaScript checkout of @iq-stream/iq-stream with its node_modules: set IQ_STREAM_JS_DIR to it.
 """
 
 from __future__ import annotations
@@ -49,9 +49,9 @@ JS_DIR = os.environ.get("IQ_STREAM_JS_DIR")
 
 def _missing() -> str | None:
     if not JS_DIR:
-        return "IQ_STREAM_JS_DIR is not set: point it at the checkout of neuron-core/iq-stream-js"
+        return "IQ_STREAM_JS_DIR is not set: point it at the checkout of iq-stream/iq-stream-js"
     modules = Path(JS_DIR) / "node_modules"
-    for package in ("@neuron-core/iq-stream/dist/ag-ui", "@ai-sdk/langchain", "@langchain/langgraph-sdk", "ai"):
+    for package in ("@iq-stream/iq-stream/dist/ag-ui", "@ai-sdk/langchain", "@langchain/langgraph-sdk", "ai"):
         if not (modules / package).exists():
             return f"{modules / package} is missing: run npm install and the build in {JS_DIR}"
     if shutil.which("node") is None:

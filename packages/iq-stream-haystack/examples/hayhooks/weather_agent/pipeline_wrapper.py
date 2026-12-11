@@ -6,7 +6,7 @@ published from a background task of the Hayhooks process.
       -> {"result": {"streamId": "...", "token": "...", "url": "...", "expiresAt": ...}}
 
 The browser subscribes to ``url``. MockChatGenerator stands for your chat generator, and ``save`` for your database.
-``protocol`` lets one wrapper serve both bridges of @neuron-core/iq-stream, StreamAgent ("ag-ui") and chatTransport
+``protocol`` lets one wrapper serve both bridges of @iq-stream/iq-stream, StreamAgent ("ag-ui") and chatTransport
 ("ai-sdk"); an application publishes the one its page reads.
 """
 

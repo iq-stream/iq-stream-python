@@ -76,8 +76,8 @@ def types(received: Subscription) -> list[str]:
 
 #: What the front-end checks need from the JavaScript checkout's node_modules.
 JS_NEEDED = (
-    "@neuron-core/iq-stream/dist/ag-ui",
-    "@neuron-core/iq-stream/dist/ai-sdk",
+    "@iq-stream/iq-stream/dist/ag-ui",
+    "@iq-stream/iq-stream/dist/ai-sdk",
     "@ag-ui/client",
     "@ag-ui/core",
     "ai",
@@ -86,10 +86,10 @@ JS_NEEDED = (
 
 def js_missing() -> str | None:
     """Why the front-end checks cannot run, or None: they need Node and IQ_STREAM_JS_DIR, a built checkout of
-    neuron-core/iq-stream-js with its node_modules."""
+    iq-stream/iq-stream-js with its node_modules."""
     js_dir = os.environ.get("IQ_STREAM_JS_DIR", "")
     if not js_dir:
-        return "IQ_STREAM_JS_DIR is not set: point it at a built checkout of neuron-core/iq-stream-js"
+        return "IQ_STREAM_JS_DIR is not set: point it at a built checkout of iq-stream/iq-stream-js"
     for package in JS_NEEDED:
         if not (Path(js_dir) / "node_modules" / package).exists():
             return f"{package} is missing from {js_dir}/node_modules: run npm install and the build there"

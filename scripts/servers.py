@@ -5,7 +5,7 @@ settings on port 8080, one with short timeouts and small limits on port 8081.
     python3 scripts/servers.py start [--ports 8080,8081]
     python3 scripts/servers.py stop
 
-The image is IQ_STREAM_TEST_IMAGE, else ghcr.io/neuron-core/iq-stream:1; the credentials IQ_STREAM_TEST_APP_KEY and
+The image is IQ_STREAM_TEST_IMAGE, else ghcr.io/iq-stream/iq-stream:1; the credentials IQ_STREAM_TEST_APP_KEY and
 IQ_STREAM_TEST_APP_SECRET, else the defaults of the test kit. The containers' ids are recorded in .servers.json next
 to this file, which `stop` reads. Tests find the servers on the two addresses (or on IQ_STREAM_TEST_URL and
 IQ_STREAM_TEST_SHORT_URL). The standard library only: CI runs this before any package is installed.
@@ -33,7 +33,7 @@ SHORT_SETTINGS = {
     "MAX_FRAME_BYTES": "1024",
     "MAX_STREAM_BYTES": "16384",
 }
-DEFAULT_IMAGE = "ghcr.io/neuron-core/iq-stream:1"
+DEFAULT_IMAGE = "ghcr.io/iq-stream/iq-stream:1"
 RECORD = Path(__file__).with_name(".servers.json")
 
 # Local servers are reached directly, whatever proxy the environment names.

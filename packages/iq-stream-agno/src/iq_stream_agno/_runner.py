@@ -72,7 +72,7 @@ class StreamHandle:
 
     def to_dict(self) -> dict[str, str | int]:
         """What a route answers: the ticket's camelCase keys (``streamId``, ``token``, ``url``, ``expiresAt``), which
-        the browser client of ``@neuron-core/iq-stream`` reads, with ``runId`` and ``sessionId``."""
+        the browser client of ``@iq-stream/iq-stream`` reads, with ``runId`` and ``sessionId``."""
         return {**self.ticket.to_dict(), "runId": self.run_id, "sessionId": self.session_id}
 
 

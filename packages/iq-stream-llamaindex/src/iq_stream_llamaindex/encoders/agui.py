@@ -67,7 +67,7 @@ def _ag_ui():
 
 class AGUIEncoder:
     """Publishes a run as AG-UI events, one per frame, unnamed, as AG-UI's own SSE transport sends them; the browser
-    reads them with ``StreamAgent`` from ``@neuron-core/iq-stream/ag-ui``.
+    reads them with ``StreamAgent`` from ``@iq-stream/iq-stream/ag-ui``.
 
     The agent events of llama-index-core are mapped (text and reasoning deltas, tool calls and results, one step per
     agent of an ``AgentWorkflow``); events that already are AG-UI events (from ``AGUIChatWorkflow``) pass through

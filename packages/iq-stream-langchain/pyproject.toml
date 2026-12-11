@@ -34,9 +34,9 @@ dependencies = ["iq-stream>=0.1.0,<0.2", "langgraph>=1.1,<2"]
 ag-ui = ["ag-ui-langgraph[fastapi]>=0.0.47"]
 
 [project.urls]
-Repository = "https://github.com/neuron-core/iq-stream-python"
-Source = "https://github.com/neuron-core/iq-stream-python/tree/main/packages/iq-stream-langchain"
-Issues = "https://github.com/neuron-core/iq-stream-python/issues"
+Repository = "https://github.com/iq-stream/iq-stream-python"
+Source = "https://github.com/iq-stream/iq-stream-python/tree/main/packages/iq-stream-langchain"
+Issues = "https://github.com/iq-stream/iq-stream-python/issues"
 
 [dependency-groups]
 dev = [

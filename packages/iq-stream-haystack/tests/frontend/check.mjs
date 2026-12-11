@@ -1,4 +1,4 @@
-// Feeds what a real subscriber received to the browser side of @neuron-core/iq-stream and prints, as JSON, what the
+// Feeds what a real subscriber received to the browser side of @iq-stream/iq-stream and prints, as JSON, what the
 // front-end libraries rebuild from it. Run by tests/integration/test_live_frontend.py from a directory whose
 // node_modules is the JavaScript checkout's:
 //
@@ -14,10 +14,10 @@
 import { readFileSync } from 'node:fs';
 import { EventSchemas } from '@ag-ui/core/schemas';
 import { safeValidateTypes } from '@ai-sdk/provider-utils';
-import { StreamAgent } from '@neuron-core/iq-stream/ag-ui';
-import { chatTransport } from '@neuron-core/iq-stream/ai-sdk';
-import { frames } from '@neuron-core/iq-stream/client';
-import { FakeEventSource } from '@neuron-core/iq-stream/client/testing';
+import { StreamAgent } from '@iq-stream/iq-stream/ag-ui';
+import { chatTransport } from '@iq-stream/iq-stream/ai-sdk';
+import { frames } from '@iq-stream/iq-stream/client';
+import { FakeEventSource } from '@iq-stream/iq-stream/client/testing';
 import { AbstractChat, uiMessageChunkSchema } from 'ai';
 
 const recording = JSON.parse(readFileSync(process.argv[2], 'utf8'));

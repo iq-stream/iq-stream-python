@@ -1,6 +1,6 @@
 # iq-stream-llamaindex
 
-Publish LlamaIndex runs to browsers through an [IQ-Stream server](https://github.com/neuron-core/iq-stream): a `FunctionAgent`, a `ReActAgent`, a multi-agent `AgentWorkflow`, or any `Workflow`. Your backend starts the run and hands the browser a ticket; the run's events reach the browser as Server-Sent Events while they happen, as [AG-UI](https://docs.ag-ui.com) events or as LlamaIndex's own, and the stream ends with `end` once the answer is saved, or with `fail`.
+Publish LlamaIndex runs to browsers through an [IQ-Stream server](https://github.com/iq-stream/iq-stream): a `FunctionAgent`, a `ReActAgent`, a multi-agent `AgentWorkflow`, or any `Workflow`. Your backend starts the run and hands the browser a ticket; the run's events reach the browser as Server-Sent Events while they happen, as [AG-UI](https://docs.ag-ui.com) events or as LlamaIndex's own, and the stream ends with `end` once the answer is saved, or with `fail`.
 
 It is one coroutine, `publish(handler, publisher)`, over the handler that `run()` returns and a publisher of the core client [`iq-stream`](https://pypi.org/project/iq-stream/). It reads `handler.stream_events()`, the interface LlamaIndex documents as stable, and it is that stream's only reader: LlamaIndex allows one. `published()` does the same and hands each event on to your code.
 
@@ -87,7 +87,7 @@ async def chat(request: ChatRequest) -> dict[str, str | int]:
     return ticket.to_dict()  # streamId, token, url, expiresAt: what the browser subscribes with
 ```
 
-`save_answer(outcome)` stands for your persistence. The repository's [`examples/fastapi_agui/app.py`](https://github.com/neuron-core/iq-stream-python/tree/main/packages/iq-stream-llamaindex/examples/fastapi_agui/app.py) adds the two routes a chat needs beside this one: answering a human-input request and stopping a run, each checking the ticket's token with `iq.verify()`. Its tests serve it with uvicorn and drive it over HTTP.
+`save_answer(outcome)` stands for your persistence. The repository's [`examples/fastapi_agui/app.py`](https://github.com/iq-stream/iq-stream-python/tree/main/packages/iq-stream-llamaindex/examples/fastapi_agui/app.py) adds the two routes a chat needs beside this one: answering a human-input request and stopping a run, each checking the ticket's token with `iq.verify()`. Its tests serve it with uvicorn and drive it over HTTP.
 
 ## Reading the events too
 
@@ -127,9 +127,9 @@ An agent's last `AgentOutput`, the one without tool calls, is yielded and publis
 
 ## What the browser needs
 
-**`AGUIEncoder`** publishes one AG-UI event per frame, unnamed, as AG-UI's own SSE transport sends them. In the browser, `StreamAgent` from [`@neuron-core/iq-stream/ag-ui`](https://www.npmjs.com/package/@neuron-core/iq-stream) is an `AbstractAgent` of `@ag-ui/client`, so CopilotKit and any AG-UI client can drive it: its `start(input)` posts the run's input to your `/chat` route and returns the ticket. A failed run arrives as `RUN_ERROR` and a stopped one as `RUN_FINISHED` with the `cancelled` outcome, followed by `iq:fail`; `StreamAgent` reads the first and does not report the second as another error. The tests replay what real subscribers received into `StreamAgent.runAgent()` and check the messages it rebuilds: the text, the tool call with its arguments and result, the outcome.
+**`AGUIEncoder`** publishes one AG-UI event per frame, unnamed, as AG-UI's own SSE transport sends them. In the browser, `StreamAgent` from [`@iq-stream/iq-stream/ag-ui`](https://www.npmjs.com/package/@iq-stream/iq-stream) is an `AbstractAgent` of `@ag-ui/client`, so CopilotKit and any AG-UI client can drive it: its `start(input)` posts the run's input to your `/chat` route and returns the ticket. A failed run arrives as `RUN_ERROR` and a stopped one as `RUN_FINISHED` with the `cancelled` outcome, followed by `iq:fail`; `StreamAgent` reads the first and does not report the second as another error. The tests replay what real subscribers received into `StreamAgent.runAgent()` and check the messages it rebuilds: the text, the tool call with its arguments and result, the outcome.
 
-**`NativeEncoder`** publishes each event under its class name, with JSON data: `RunStarted`, `AgentStream`, `AgentOutput`, `ToolCall`, `ToolCallResult`, `InputRequiredEvent`, your own events, and the terminal `StopEvent`, `WorkflowFailedEvent`, `WorkflowTimedOutEvent`, `WorkflowCancelledEvent` or `RunAborted`. A page listens to those names, with `addEventListener` on an `EventSource` or with `frames(url, { events: [...] })` from `@neuron-core/iq-stream/client`, and parses each frame's data. It pairs a `ToolCallResult` with its `ToolCall` by `call_id`, not `tool_id`, which repeats when a model has no tool-call ids. It suits pages without a chat framework and workflows whose events are your own.
+**`NativeEncoder`** publishes each event under its class name, with JSON data: `RunStarted`, `AgentStream`, `AgentOutput`, `ToolCall`, `ToolCallResult`, `InputRequiredEvent`, your own events, and the terminal `StopEvent`, `WorkflowFailedEvent`, `WorkflowTimedOutEvent`, `WorkflowCancelledEvent` or `RunAborted`. A page listens to those names, with `addEventListener` on an `EventSource` or with `frames(url, { events: [...] })` from `@iq-stream/iq-stream/client`, and parses each frame's data. It pairs a `ToolCallResult` with its `ToolCall` by `call_id`, not `tool_id`, which repeats when a model has no tool-call ids. It suits pages without a chat framework and workflows whose events are your own.
 
 Either way the stream ends with `iq:end` or `iq:fail`, or `iq:gone` for a browser that came after the close and loads the answer from you.
 

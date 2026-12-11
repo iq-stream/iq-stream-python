@@ -23,7 +23,7 @@ SHORT_SETTINGS: Mapping[str, str] = MappingProxyType(
     }
 )
 
-DEFAULT_IMAGE = "ghcr.io/neuron-core/iq-stream:1"
+DEFAULT_IMAGE = "ghcr.io/iq-stream/iq-stream:1"
 DEFAULT_APP_KEY = "demo-app"
 DEFAULT_APP_SECRET = "test-app-secret-0123456789abcdef0123"
 
@@ -107,7 +107,7 @@ def start_server(
 ) -> StartedServer:
     """Starts a server in Docker on ``127.0.0.1``, on a free port unless one is given, and waits until it answers.
 
-    The image is ``image``, else ``IQ_STREAM_TEST_IMAGE``, else ``ghcr.io/neuron-core/iq-stream:1``.
+    The image is ``image``, else ``IQ_STREAM_TEST_IMAGE``, else ``ghcr.io/iq-stream/iq-stream:1``.
     """
     image = image or os.environ.get("IQ_STREAM_TEST_IMAGE") or DEFAULT_IMAGE
     port = port or free_port()

@@ -1,4 +1,4 @@
-import { frames } from '@neuron-core/iq-stream/client';
+import { frames } from '@iq-stream/iq-stream/client';
 import { toUIMessageStream } from '@ai-sdk/langchain';
 
 /** The frames of a stream, as the LangGraph parts iq-stream-langchain published: { type, ns, data }. */
@@ -17,7 +17,7 @@ export async function* useStreamEvents(parts) {
   }
 }
 
-/** For `chatTransport({ open })` of @neuron-core/iq-stream/ai-sdk: UI message chunks, converted in the page. */
+/** For `chatTransport({ open })` of @iq-stream/iq-stream/ai-sdk: UI message chunks, converted in the page. */
 export function uiMessageChunks(url, options = {}) {
   let cancelled = false;
   let lost; // the subscription failed without the run saying why: iq:gone, publisher_idle, a refusal

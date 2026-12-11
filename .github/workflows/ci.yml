@@ -17,7 +17,7 @@ concurrency:
 env:
   # The server the integration tests run against. scripts/servers.py starts it twice, once with default settings
   # and once with short timeouts; the tests that restart a server start a container of their own from it.
-  IQ_STREAM_TEST_IMAGE: ghcr.io/neuron-core/iq-stream:1
+  IQ_STREAM_TEST_IMAGE: ghcr.io/iq-stream/iq-stream:1
 
 jobs:
   # Which packages to test, on which Pythons: every packages/*/pyproject.toml, on the versions its classifiers name.
@@ -119,11 +119,11 @@ jobs:
             exit 1
           }
       # The adapters' front-end contract tests give what a subscriber received to the browser libraries
-      # (@neuron-core/iq-stream, @ag-ui/client, ai and the frameworks' own clients), from the JavaScript repository.
+      # (@iq-stream/iq-stream, @ag-ui/client, ai and the frameworks' own clients), from the JavaScript repository.
       - if: matrix.package != 'iq-stream'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: neuron-core/iq-stream-js
+          repository: iq-stream/iq-stream-js
           path: .iq-stream-js
           persist-credentials: false
       - if: matrix.package != 'iq-stream'

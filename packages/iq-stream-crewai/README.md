@@ -1,6 +1,6 @@
 # iq-stream-crewai
 
-Publishes a [CrewAI](https://github.com/crewAIInc/crewAI) run to browsers through an [IQ-Stream server](https://github.com/neuron-core/iq-stream). Everything CrewAI emits inside a `with publish(...)` block (the model's tokens, tool calls and their results, tasks, flow steps) goes to one stream as it happens, as [AG-UI](https://docs.ag-ui.com) events by default or as CrewAI's own events. The block closes the stream with `end` when it exits normally and with `fail` when it raises. The browser reads the stream with `StreamAgent` from [`@neuron-core/iq-stream`](https://www.npmjs.com/package/@neuron-core/iq-stream), or with any AG-UI client.
+Publishes a [CrewAI](https://github.com/crewAIInc/crewAI) run to browsers through an [IQ-Stream server](https://github.com/iq-stream/iq-stream). Everything CrewAI emits inside a `with publish(...)` block (the model's tokens, tool calls and their results, tasks, flow steps) goes to one stream as it happens, as [AG-UI](https://docs.ag-ui.com) events by default or as CrewAI's own events. The block closes the stream with `end` when it exits normally and with `fail` when it raises. The browser reads the stream with `StreamAgent` from [`@iq-stream/iq-stream`](https://www.npmjs.com/package/@iq-stream/iq-stream), or with any AG-UI client.
 
 It is a thin layer over the core client, [`iq-stream`](https://pypi.org/project/iq-stream/), which owns the connection to the server: one request per answer, keepalives while a tool runs, resuming after a lost request, and the close line.
 
@@ -112,10 +112,10 @@ print(run.stream_id, run.frames_sent, run.result)
 
 ## What the browser needs
 
-With the default protocol the frames are AG-UI events, unnamed, as AG-UI's own SSE encoding writes them. `StreamAgent` from `@neuron-core/iq-stream/ag-ui` is an `AbstractAgent` of `@ag-ui/client` that posts the run's input with your `start()` and reads the events from the ticket's URL, so CopilotKit or any UI built on `@ag-ui/client` uses it as it would an `HttpAgent`:
+With the default protocol the frames are AG-UI events, unnamed, as AG-UI's own SSE encoding writes them. `StreamAgent` from `@iq-stream/iq-stream/ag-ui` is an `AbstractAgent` of `@ag-ui/client` that posts the run's input with your `start()` and reads the events from the ticket's URL, so CopilotKit or any UI built on `@ag-ui/client` uses it as it would an `HttpAgent`:
 
 ```ts
-import { StreamAgent } from '@neuron-core/iq-stream/ag-ui';
+import { StreamAgent } from '@iq-stream/iq-stream/ag-ui';
 
 const agent = new StreamAgent({
   start: async (input) =>
@@ -124,7 +124,7 @@ const agent = new StreamAgent({
 await agent.runAgent(); // agent.messages: the assistant's text, its tool calls and their results
 ```
 
-A failed or cancelled run reaches the page twice, as `RUN_ERROR` (or `RUN_FINISHED` with the `cancelled` outcome) and then as `iq:fail` with reason `publisher`; `StreamAgent` ends the run once, on the first. A flow paused for human feedback ends with `RUN_FINISHED` and AG-UI's `interrupt` outcome, which `@ag-ui/client` hands to `onRunFinishedEvent` as `outcome: "interrupt"` with the `interrupts`. With `protocol="crewai"` each frame is named after its CrewAI event type, and the page listens for the names it wants: `subscribe(url, handlers, { events: ['llm_stream_chunk', 'tool_usage_finished', …] })` from `@neuron-core/iq-stream/client`. There is no front-end client for CrewAI's native events; the page keeps its own state.
+A failed or cancelled run reaches the page twice, as `RUN_ERROR` (or `RUN_FINISHED` with the `cancelled` outcome) and then as `iq:fail` with reason `publisher`; `StreamAgent` ends the run once, on the first. A flow paused for human feedback ends with `RUN_FINISHED` and AG-UI's `interrupt` outcome, which `@ag-ui/client` hands to `onRunFinishedEvent` as `outcome: "interrupt"` with the `interrupts`. With `protocol="crewai"` each frame is named after its CrewAI event type, and the page listens for the names it wants: `subscribe(url, handlers, { events: ['llm_stream_chunk', 'tool_usage_finished', …] })` from `@iq-stream/iq-stream/client`. There is no front-end client for CrewAI's native events; the page keeps its own state.
 
 ## What is published
 

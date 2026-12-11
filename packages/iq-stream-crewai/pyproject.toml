@@ -37,9 +37,9 @@ dependencies = [
 ]
 
 [project.urls]
-Repository = "https://github.com/neuron-core/iq-stream-python"
-Source = "https://github.com/neuron-core/iq-stream-python/tree/main/packages/iq-stream-crewai"
-Issues = "https://github.com/neuron-core/iq-stream-python/issues"
+Repository = "https://github.com/iq-stream/iq-stream-python"
+Source = "https://github.com/iq-stream/iq-stream-python/tree/main/packages/iq-stream-crewai"
+Issues = "https://github.com/iq-stream/iq-stream-python/issues"
 
 [dependency-groups]
 dev = [

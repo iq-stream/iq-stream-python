@@ -1,5 +1,5 @@
 """The browser's side of the contract: what a real subscriber received from the server, fed to the real front-end
-library of ``@neuron-core/iq-stream`` in Node (tests/frontend/replay.mjs), which says what it reconstructed.
+library of ``@iq-stream/iq-stream`` in Node (tests/frontend/replay.mjs), which says what it reconstructed.
 
 Needs ``IQ_STREAM_JS_DIR``, the iq-stream-js checkout with its packages built and installed, and Node.
 """

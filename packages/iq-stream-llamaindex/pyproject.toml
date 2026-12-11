@@ -36,9 +36,9 @@ agents = ["llama-index-core>=0.14,<0.15"]
 ag-ui = ["ag-ui-protocol>=1.0,<2"]
 
 [project.urls]
-Repository = "https://github.com/neuron-core/iq-stream-python"
-Source = "https://github.com/neuron-core/iq-stream-python/tree/main/packages/iq-stream-llamaindex"
-Issues = "https://github.com/neuron-core/iq-stream-python/issues"
+Repository = "https://github.com/iq-stream/iq-stream-python"
+Source = "https://github.com/iq-stream/iq-stream-python/tree/main/packages/iq-stream-llamaindex"
+Issues = "https://github.com/iq-stream/iq-stream-python/issues"
 
 [dependency-groups]
 dev = [

@@ -1,6 +1,6 @@
 # iq-stream-langchain
 
-Publishes a [LangGraph](https://github.com/langchain-ai/langgraph) run, or a LangChain agent made with `create_agent`, to an [IQ-Stream server](https://github.com/neuron-core/iq-stream), so that browsers read the answer over Server-Sent Events and a reloaded page picks it up where it is. It is a thin layer over [`iq-stream`](https://pypi.org/project/iq-stream/), which holds the connection to the server.
+Publishes a [LangGraph](https://github.com/langchain-ai/langgraph) run, or a LangChain agent made with `create_agent`, to an [IQ-Stream server](https://github.com/iq-stream/iq-stream), so that browsers read the answer over Server-Sent Events and a reloaded page picks it up where it is. It is a thin layer over [`iq-stream`](https://pypi.org/project/iq-stream/), which holds the connection to the server.
 
 The adapter wraps the iterator of `graph.stream()` / `graph.astream()`, which carries everything the run emits (tokens, tool calls and results, node updates, custom events, sub-graphs, interrupts) in the order LangGraph itself gives them. It is not a callback handler and not middleware: nothing is patched, and a slow or broken publisher cannot delay or fail the run. Each frame is one LangGraph stream part as JSON, the format LangGraph Server sends; AG-UI events are a second format, relayed from [`ag-ui-langgraph`](https://pypi.org/project/ag-ui-langgraph/).
 
@@ -202,10 +202,10 @@ By default the modes are `messages`, `updates`, `custom` and `tools` (`DEFAULT_S
 
 ## In the browser
 
-The frames are LangGraph's own parts, so the page converts them with LangGraph's and the AI SDK's own code. `@neuron-core/iq-stream` has no bridge for this format yet; these functions are the whole of it, on top of its `frames()` and `chatTransport`:
+The frames are LangGraph's own parts, so the page converts them with LangGraph's and the AI SDK's own code. `@iq-stream/iq-stream` has no bridge for this format yet; these functions are the whole of it, on top of its `frames()` and `chatTransport`:
 
 ```js
-import { frames } from '@neuron-core/iq-stream/client';
+import { frames } from '@iq-stream/iq-stream/client';
 import { toUIMessageStream } from '@ai-sdk/langchain';
 
 /** The frames of a stream, as the LangGraph parts iq-stream-langchain published: { type, ns, data }. */
@@ -224,7 +224,7 @@ export async function* useStreamEvents(parts) {
   }
 }
 
-/** For `chatTransport({ open })` of @neuron-core/iq-stream/ai-sdk: UI message chunks, converted in the page. */
+/** For `chatTransport({ open })` of @iq-stream/iq-stream/ai-sdk: UI message chunks, converted in the page. */
 export function uiMessageChunks(url, options = {}) {
   let cancelled = false;
   let lost; // the subscription failed without the run saying why: iq:gone, publisher_idle, a refusal
@@ -263,11 +263,11 @@ export function uiMessageChunks(url, options = {}) {
 }
 ```
 
-With the AI SDK's `useChat` (`npm install @neuron-core/iq-stream ai @ai-sdk/react @ai-sdk/langchain`), against the routes above:
+With the AI SDK's `useChat` (`npm install @iq-stream/iq-stream ai @ai-sdk/react @ai-sdk/langchain`), against the routes above:
 
 ```ts
 import { useChat } from '@ai-sdk/react';
-import { chatTransport } from '@neuron-core/iq-stream/ai-sdk';
+import { chatTransport } from '@iq-stream/iq-stream/ai-sdk';
 
 const transport = chatTransport({
   start: async ({ chatId, messages }) => {
@@ -296,7 +296,7 @@ const { messages, sendMessage, stop, status } = useChat({ id: threadId, transpor
 
 `resume: true` is what makes a reloaded page continue the answer: the server replays the stream from its first frame, and `chatTransport` tells `useChat` it is a replay.
 
-With LangGraph's `useStream` (`npm install @neuron-core/iq-stream @langchain/langgraph-sdk`):
+With LangGraph's `useStream` (`npm install @iq-stream/iq-stream @langchain/langgraph-sdk`):
 
 ```ts
 import { useStream } from '@langchain/langgraph-sdk/react';
@@ -327,7 +327,7 @@ A failed run reaches `useStream` as a `StreamError` named after the exception ty
 
 ## AG-UI
 
-For a front end that speaks [AG-UI](https://docs.ag-ui.com) (CopilotKit, or `StreamAgent` of `@neuron-core/iq-stream/ag-ui`), relay the events of `ag_ui_langgraph.LangGraphAgent`. It owns the run: it needs a checkpointer and calls the graph itself. The run's `RUN_FINISHED` tells the page the answer is complete, so the relay publishes it only after `before_close` has saved the answer.
+For a front end that speaks [AG-UI](https://docs.ag-ui.com) (CopilotKit, or `StreamAgent` of `@iq-stream/iq-stream/ag-ui`), relay the events of `ag_ui_langgraph.LangGraphAgent`. It owns the run: it needs a checkpointer and calls the graph itself. The run's `RUN_FINISHED` tells the page the answer is complete, so the relay publishes it only after `before_close` has saved the answer.
 
 ```python
 import asyncio

@@ -1,7 +1,7 @@
 """A FastAPI app that publishes LlamaIndex agent runs to IQ-Stream as AG-UI events.
 
 ``POST /chat`` starts a run and answers at once with the ticket the browser subscribes with (``StreamAgent`` from
-``@neuron-core/iq-stream/ag-ui``); the run and its one request to IQ-Stream live in a task. The answer is saved before
+``@iq-stream/iq-stream/ag-ui``); the run and its one request to IQ-Stream live in a task. The answer is saved before
 the stream closes. ``POST /chat/{stream_id}/answer`` answers a human-input request, ``POST /chat/{stream_id}/cancel``
 stops the run; both take the ticket's token, which proves the caller holds the stream.
 

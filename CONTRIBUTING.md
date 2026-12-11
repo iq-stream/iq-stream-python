@@ -2,7 +2,7 @@
 
 This repository holds six Python packages: the core, `packages/iq-stream`, and five adapters over its publisher (`iq-stream-langchain`, `iq-stream-agno`, `iq-stream-crewai`, `iq-stream-llamaindex`, `iq-stream-haystack`). Each is a project of its own, with its own `pyproject.toml`, `uv.lock` and virtual environment, and each is tested and released by itself. There is deliberately no uv workspace: the frameworks pin conflicting versions of the same libraries, and one lockfile per package tests each against exactly the framework versions it was built for (see [How the packages relate](README.md#how-the-packages-relate)).
 
-The browser side, and the TypeScript publisher, are in [iq-stream-js](https://github.com/neuron-core/iq-stream-js).
+The browser side, and the TypeScript publisher, are in [iq-stream-js](https://github.com/iq-stream/iq-stream-js).
 
 ## Development
 
@@ -25,7 +25,7 @@ An adapter takes the core from this repository (`iq-stream = { path = "../iq-str
 The integration tests run against two real IQ-Stream servers: one with default settings on port 8080 and one with short timeouts and small limits on port 8081 (the settings of `iq_stream.testing.SHORT_SETTINGS`). Start and stop them from the repository's root:
 
 ```sh
-python3 scripts/servers.py start           # in Docker, from IQ_STREAM_TEST_IMAGE (default ghcr.io/neuron-core/iq-stream:1)
+python3 scripts/servers.py start           # in Docker, from IQ_STREAM_TEST_IMAGE (default ghcr.io/iq-stream/iq-stream:1)
 python3 scripts/servers.py stop
 ```
 
@@ -33,10 +33,10 @@ The tests find servers by themselves: the ones `IQ_STREAM_TEST_URL` and `IQ_STRE
 
 ### Front-end contract tests
 
-The adapters' front-end contract tests feed what a real subscriber received to the real browser library, through the scripts in `tests/frontend/*.mjs`. Locally they skip unless `IQ_STREAM_JS_DIR` points at a checkout of [iq-stream-js](https://github.com/neuron-core/iq-stream-js) with its browser package built, and `node` is on the `PATH`:
+The adapters' front-end contract tests feed what a real subscriber received to the real browser library, through the scripts in `tests/frontend/*.mjs`. Locally they skip unless `IQ_STREAM_JS_DIR` points at a checkout of [iq-stream-js](https://github.com/iq-stream/iq-stream-js) with its browser package built, and `node` is on the `PATH`:
 
 ```sh
-git clone https://github.com/neuron-core/iq-stream-js /path/to/iq-stream-js
+git clone https://github.com/iq-stream/iq-stream-js /path/to/iq-stream-js
 (cd /path/to/iq-stream-js && npm ci && npm run build -w packages/iq-stream)
 IQ_STREAM_JS_DIR=/path/to/iq-stream-js uv run pytest tests/integration    # from an adapter's directory
 ```
@@ -125,7 +125,7 @@ Trusted publishing needs, once per package, a publisher on PyPI. Before the proj
 | Field | Value |
 | --- | --- |
 | PyPI Project Name | the package's name: `iq-stream`, `iq-stream-agno`, ... |
-| Owner | `neuron-core` |
+| Owner | `iq-stream` |
 | Repository name | `iq-stream-python` |
 | Workflow name | `release.yml` |
 | Environment name | `pypi` |

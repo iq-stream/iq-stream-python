@@ -1,6 +1,6 @@
 # iq-stream-agno
 
-Publishes the runs of [Agno](https://github.com/agno-agi/agno) agents, teams and workflows to browsers through an [IQ-Stream server](https://github.com/neuron-core/iq-stream). The run keeps going when the browser leaves, the page reconnects or reloads into the same stream, and at the end it learns whether the answer finished, failed, or has to be loaded from your backend.
+Publishes the runs of [Agno](https://github.com/agno-agi/agno) agents, teams and workflows to browsers through an [IQ-Stream server](https://github.com/iq-stream/iq-stream). The run keeps going when the browser leaves, the page reconnects or reloads into the same stream, and at the end it learns whether the answer finished, failed, or has to be loaded from your backend.
 
 It is a thin layer over [`iq-stream`](https://pypi.org/project/iq-stream/), the Python client of the server. Agno hands a streaming run to the application as one iterator (`run(stream=True)`, `arun(stream=True)`); this package wraps that iterator: every event goes on to your code unchanged, becomes a frame on the stream as it arrives, and the stream is closed when the run ends.
 
@@ -103,12 +103,12 @@ The ticket's `runId` names the Agno run: the one to cancel, and to load after `i
 
 ## In the browser
 
-The frames are unnamed and carry their own type, so a page needs one `onmessage` (`event_names=True` names native frames, for a page that listens by name; AG-UI frames stay unnamed, since `StreamAgent` subscribes without names). What reads them is the browser side of [`@neuron-core/iq-stream`](https://www.npmjs.com/package/@neuron-core/iq-stream):
+The frames are unnamed and carry their own type, so a page needs one `onmessage` (`event_names=True` names native frames, for a page that listens by name; AG-UI frames stay unnamed, since `StreamAgent` subscribes without names). What reads them is the browser side of [`@iq-stream/iq-stream`](https://www.npmjs.com/package/@iq-stream/iq-stream):
 
 | `protocol` | A frame is | Read it with |
 | --- | --- | --- |
-| `"agno"` (default) | `event.to_dict()` as JSON: what AgentOS writes after `data:`, so the objects Agent UI's stream handler switches on (`{"event": "RunContent", "content": ..., "run_id": ...}`) | `frames(ticket.url, { parse: JSON.parse })` or `subscribe()` from `@neuron-core/iq-stream/client`, or a bare `EventSource` |
-| `"ag-ui"` | an AG-UI event (`{"type": "TEXT_MESSAGE_CONTENT", ...}`), from Agno's own converter | `StreamAgent` from `@neuron-core/iq-stream/ag-ui`, whose `start(input)` posts the `RunAgentInput` to your route and returns the ticket |
+| `"agno"` (default) | `event.to_dict()` as JSON: what AgentOS writes after `data:`, so the objects Agent UI's stream handler switches on (`{"event": "RunContent", "content": ..., "run_id": ...}`) | `frames(ticket.url, { parse: JSON.parse })` or `subscribe()` from `@iq-stream/iq-stream/client`, or a bare `EventSource` |
+| `"ag-ui"` | an AG-UI event (`{"type": "TEXT_MESSAGE_CONTENT", ...}`), from Agno's own converter | `StreamAgent` from `@iq-stream/iq-stream/ag-ui`, whose `start(input)` posts the `RunAgentInput` to your route and returns the ticket |
 
 `frames()` closes on `iq:end` and errors on `iq:fail`, `iq:gone` and a refusal; `StreamAgent` completes after the run's `RUN_FINISHED` or `RUN_ERROR` without reporting the `iq:fail` that follows a failed run a second time. A page that receives `iq:gone` (it arrived after the close) loads the run from your backend: `agent.aget_run_output(run_id, session_id)`, or AgentOS's `GET /agents/{agent_id}/runs/{run_id}`. Both bridges were checked against what a real subscriber received (`tests/frontend/check.mjs`): the text, the tool call with its arguments and result, and the outcome.
 

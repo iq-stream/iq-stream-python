@@ -1,4 +1,4 @@
-// Feeds what a real subscriber received to the browser side of @neuron-core/iq-stream and prints, as JSON, what
+// Feeds what a real subscriber received to the browser side of @iq-stream/iq-stream and prints, as JSON, what
 // that library reconstructs. Run by tests/integration/test_live_frontend.py:
 //
 //   IQ_STREAM_JS_DIR=/path/to/iq-stream-js node check.mjs <recording.json>
@@ -13,7 +13,7 @@ import { pathToFileURL } from 'node:url';
 
 const root = process.env.IQ_STREAM_JS_DIR;
 if (!root) throw new Error('IQ_STREAM_JS_DIR is not set');
-const dist = join(root, 'node_modules', '@neuron-core', 'iq-stream', 'dist');
+const dist = join(root, 'node_modules', '@iq-stream', 'iq-stream', 'dist');
 const load = (path) => import(pathToFileURL(join(dist, path)).href);
 const { frames } = await load('client/index.js');
 const { FakeEventSource } = await load('client/testing.js');

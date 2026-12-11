@@ -72,5 +72,5 @@ class Ticket:
     expires_at: int
 
     def to_dict(self) -> dict[str, str | int]:
-        """The ticket as the browser client of ``@neuron-core/iq-stream`` reads it: camelCase keys, ready for JSON."""
+        """The ticket as the browser client of ``@iq-stream/iq-stream`` reads it: camelCase keys, ready for JSON."""
         return {"streamId": self.stream_id, "token": self.token, "url": self.url, "expiresAt": self.expires_at}

@@ -1,6 +1,6 @@
 # iq-stream-haystack
 
-Publish a [Haystack](https://haystack.deepset.ai) agent's or pipeline's run to browsers through an [IQ-Stream server](https://github.com/neuron-core/iq-stream). `IQStream` is a context manager around the run that gives Haystack its streaming callback. Every `StreamingChunk` the run produces becomes frames, AG-UI events by default, AI SDK UI message chunks or Haystack's own chunks if you prefer, and the core client [`iq-stream`](https://pypi.org/project/iq-stream/) publishes them over one request. The stream closes with `end` when the run finished and its answer was saved, and with `fail` when it did not. The browser reads it with [`@neuron-core/iq-stream`](https://www.npmjs.com/package/@neuron-core/iq-stream).
+Publish a [Haystack](https://haystack.deepset.ai) agent's or pipeline's run to browsers through an [IQ-Stream server](https://github.com/iq-stream/iq-stream). `IQStream` is a context manager around the run that gives Haystack its streaming callback. Every `StreamingChunk` the run produces becomes frames, AG-UI events by default, AI SDK UI message chunks or Haystack's own chunks if you prefer, and the core client [`iq-stream`](https://pypi.org/project/iq-stream/) publishes them over one request. The stream closes with `end` when the run finished and its answer was saved, and with `fail` when it did not. The browser reads it with [`@iq-stream/iq-stream`](https://www.npmjs.com/package/@iq-stream/iq-stream).
 
 ```sh
 pip install iq-stream-haystack
@@ -116,7 +116,7 @@ A generator streams whenever it has a callback, so with the module-level one it 
 
 ## In Hayhooks, or another server
 
-`haystack_integrations.iq_stream.hayhooks.start_stream` starts an agent or a pipeline in a task of the running loop and returns the ticket at once; `before_close(stream_id, result)` runs inside the stream's block, before its close line, and is where you save the answer. A Hayhooks pipeline wrapper returns it from `run_api_async` (from [`examples/hayhooks/weather_agent/pipeline_wrapper.py`](https://github.com/neuron-core/iq-stream-python/tree/main/packages/iq-stream-haystack/examples/hayhooks/weather_agent/pipeline_wrapper.py), which the tests deploy in a real Hayhooks server):
+`haystack_integrations.iq_stream.hayhooks.start_stream` starts an agent or a pipeline in a task of the running loop and returns the ticket at once; `before_close(stream_id, result)` runs inside the stream's block, before its close line, and is where you save the answer. A Hayhooks pipeline wrapper returns it from `run_api_async` (from [`examples/hayhooks/weather_agent/pipeline_wrapper.py`](https://github.com/iq-stream/iq-stream-python/tree/main/packages/iq-stream-haystack/examples/hayhooks/weather_agent/pipeline_wrapper.py), which the tests deploy in a real Hayhooks server):
 
 ```python
 from hayhooks import BasePipelineWrapper
@@ -148,10 +148,10 @@ class PipelineWrapper(BasePipelineWrapper):
 
 `POST /weather_agent/run` with `{"question": ..., "thread_id": ...}` then answers `{"result": {"streamId": ..., "token": ..., "url": ..., "expiresAt": ...}}`: Hayhooks wraps what `run_api_async` returns in `result`, so the page reads the ticket there. `protocol` lets the example serve both bridges below; an application publishes the one its page reads. For a pipeline, `run_args` is its data in nested form and the stream's callback goes to every component that takes a `streaming_callback`, teed with one the data already gives. `start_stream` gives a component `acallback` only when that is safe by the rule above, and `callback` when it cannot tell, as for any agent that passes its callback to its tools (`tool_streaming_callback_passthrough=True`), whether they come at construction or at run time. Keyword arguments beyond `before_close` and `ttl` go to `IQStream` (`stream_id`, `protocol`, `thread_id`, `run_id`, `close_on_cancel`, ...). An exception in the run closes the stream with `fail` and is logged; with a client opened with `on_error="raise"`, a publishing failure after a run that completed is logged as that, not as a failed run. `start_stream_sync` does the same from `run_api`, in a thread. Neither imports Hayhooks, so a FastAPI route can return them just as well. The run belongs to the serving process: it ends with that process, and its subscribers then get `iq:fail`.
 
-In the page, `StreamAgent` from `@neuron-core/iq-stream/ag-ui` posts what the route reads, with AG-UI's `threadId` and `runId`, so that the events carry the client's own ids, and returns the ticket:
+In the page, `StreamAgent` from `@iq-stream/iq-stream/ag-ui` posts what the route reads, with AG-UI's `threadId` and `runId`, so that the events carry the client's own ids, and returns the ticket:
 
 ```ts
-import { StreamAgent } from '@neuron-core/iq-stream/ag-ui';
+import { StreamAgent } from '@iq-stream/iq-stream/ag-ui';
 
 const agent = new StreamAgent({
   threadId: 'chat-1',
@@ -169,10 +169,10 @@ agent.addMessage({ id: 'user-1', role: 'user', content: 'Weather in Paris?' });
 await agent.runAgent();
 ```
 
-With `protocol="ai-sdk"`, `useChat` reads the stream through `chatTransport` from `@neuron-core/iq-stream/ai-sdk`:
+With `protocol="ai-sdk"`, `useChat` reads the stream through `chatTransport` from `@iq-stream/iq-stream/ai-sdk`:
 
 ```ts
-import { chatTransport } from '@neuron-core/iq-stream/ai-sdk';
+import { chatTransport } from '@iq-stream/iq-stream/ai-sdk';
 
 const transport = chatTransport({
   start: async ({ chatId, messages }) => {
@@ -228,11 +228,11 @@ The run goes on in the same stream once the strategy returns, and closes with `e
 
 ## What the browser needs
 
-**AG-UI** (`protocol="ag-ui"`, the default): one AG-UI event per frame, unnamed. `StreamAgent` from `@neuron-core/iq-stream/ag-ui` is an `AbstractAgent` of `@ag-ui/client`, so CopilotKit and any AG-UI client can drive it; its `start(input)` posts the run's input to your endpoint and returns the ticket. A failed run arrives as `RUN_ERROR` and a cancelled one as `RUN_FINISHED` with the `cancelled` outcome, followed by `iq:fail`: `StreamAgent` takes the first as the run's end and does not report the second as another error.
+**AG-UI** (`protocol="ag-ui"`, the default): one AG-UI event per frame, unnamed. `StreamAgent` from `@iq-stream/iq-stream/ag-ui` is an `AbstractAgent` of `@ag-ui/client`, so CopilotKit and any AG-UI client can drive it; its `start(input)` posts the run's input to your endpoint and returns the ticket. A failed run arrives as `RUN_ERROR` and a cancelled one as `RUN_FINISHED` with the `cancelled` outcome, followed by `iq:fail`: `StreamAgent` takes the first as the run's end and does not report the second as another error.
 
-**AI SDK** (`protocol="ai-sdk"`): one UI message chunk per frame, unnamed, for `useChat` with `chatTransport` from `@neuron-core/iq-stream/ai-sdk`. The whole run is one assistant message, a step per model call with its tool results. A failed run ends with an `error` chunk, which is the chat's error; a cancelled one with an `abort` chunk, after which the chat keeps the partial message. No `[DONE]` frame is sent: `chatTransport` parses every frame as JSON and ends at the IQ terminal event.
+**AI SDK** (`protocol="ai-sdk"`): one UI message chunk per frame, unnamed, for `useChat` with `chatTransport` from `@iq-stream/iq-stream/ai-sdk`. The whole run is one assistant message, a step per model call with its tool results. A failed run ends with an `error` chunk, which is the chat's error; a cancelled one with an `abort` chunk, after which the chat keeps the partial message. No `[DONE]` frame is sent: `chatTransport` parses every frame as JSON and ends at the IQ terminal event.
 
-**Haystack** (`protocol="haystack"`): each chunk as `{"type": "chunk", ...}`, the fields of `StreamingChunk.to_dict()` without `meta` and the providers' `extra`, between `{"type": "start"}` and `{"type": "finish"}`, `{"type": "error", "message": ...}` or `{"type": "cancelled"}`. A page reads it with `frames(url, { parse: JSON.parse })` from `@neuron-core/iq-stream/client`.
+**Haystack** (`protocol="haystack"`): each chunk as `{"type": "chunk", ...}`, the fields of `StreamingChunk.to_dict()` without `meta` and the providers' `extra`, between `{"type": "start"}` and `{"type": "finish"}`, `{"type": "error", "message": ...}` or `{"type": "cancelled"}`. A page reads it with `frames(url, { parse: JSON.parse })` from `@iq-stream/iq-stream/client`.
 
 The integration tests replay what real subscribers received into `StreamAgent.runAgent()`, into `chatTransport` under the AI SDK's `AbstractChat` (the state machine of `useChat`) and into `frames()`, and check what each rebuilds: the text, the reasoning, the tool calls with their arguments and results, and how the run ended. A browser that comes after the close gets `iq:gone` and loads the saved messages from you; `ChatMessage.to_dict()` serializes them.
 

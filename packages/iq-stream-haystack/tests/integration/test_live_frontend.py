@@ -2,7 +2,7 @@
 front-end libraries (tests/frontend/check.mjs), which must rebuild the text, the tool call with its arguments and
 result, and how the run ended, for each wire format: AG-UI events, AI SDK UI message chunks and the native chunks.
 
-Needs Node and the JavaScript checkout of @neuron-core/iq-stream, built, with its node_modules: set IQ_STREAM_JS_DIR.
+Needs Node and the JavaScript checkout of @iq-stream/iq-stream, built, with its node_modules: set IQ_STREAM_JS_DIR.
 """
 
 from __future__ import annotations

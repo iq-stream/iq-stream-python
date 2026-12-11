@@ -1,6 +1,6 @@
 # iq-stream-python
 
-Python packages for the [IQ-Stream server](https://iq-stream.dev), which relays an agent's answer from a backend to browsers over Server-Sent Events. The browser side, and the TypeScript publisher, are in [iq-stream-js](https://github.com/neuron-core/iq-stream-js).
+Python packages for the [IQ-Stream server](https://iq-stream.dev), which relays an agent's answer from a backend to browsers over Server-Sent Events. The browser side, and the TypeScript publisher, are in [iq-stream-js](https://github.com/iq-stream/iq-stream-js).
 
 | Package | Import | Python | |
 | --- | --- | --- | --- |
@@ -11,7 +11,7 @@ Python packages for the [IQ-Stream server](https://iq-stream.dev), which relays 
 | [`iq-stream-llamaindex`](packages/iq-stream-llamaindex/README.md) | `iq_stream_llamaindex` | 3.10 to 3.13 | LlamaIndex workflows, and agents with `[agents]`, as LlamaIndex's own events or as AG-UI events (`[ag-ui]`) |
 | [`iq-stream-haystack`](packages/iq-stream-haystack/README.md) | `haystack_integrations.iq_stream` | 3.10 to 3.13 | Haystack agents and pipelines, as AG-UI events, AI SDK UI message chunks or Haystack's own chunks, and helpers for Hayhooks (`[hayhooks]`) |
 
-The browser reads every format above with [`@neuron-core/iq-stream`](https://www.npmjs.com/package/@neuron-core/iq-stream): `StreamAgent` for AG-UI clients such as CopilotKit, `chatTransport` for the AI SDK's `useChat`, and the plain subscriber for the frameworks' own formats.
+The browser reads every format above with [`@iq-stream/iq-stream`](https://www.npmjs.com/package/@iq-stream/iq-stream): `StreamAgent` for AG-UI clients such as CopilotKit, `chatTransport` for the AI SDK's `useChat`, and the plain subscriber for the frameworks' own formats.
 
 ## How the packages relate
 

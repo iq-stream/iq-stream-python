@@ -1,6 +1,6 @@
 # iq-stream
 
-The Python client of the [IQ-Stream server](https://github.com/neuron-core/iq-stream), which relays an agent's answer from a backend to browsers over Server-Sent Events. Your backend publishes the answer as it is generated; the browser reads it with `EventSource`, or with the client of [`@neuron-core/iq-stream`](https://www.npmjs.com/package/@neuron-core/iq-stream), and learns at the end whether the answer finished, failed, or has to be loaded from your backend.
+The Python client of the [IQ-Stream server](https://github.com/iq-stream/iq-stream), which relays an agent's answer from a backend to browsers over Server-Sent Events. Your backend publishes the answer as it is generated; the browser reads it with `EventSource`, or with the client of [`@iq-stream/iq-stream`](https://www.npmjs.com/package/@iq-stream/iq-stream), and learns at the end whether the answer finished, failed, or has to be loaded from your backend.
 
 It has one runtime dependency, `httpx`, and works in synchronous code, in threads and in asyncio. Adapters for LangChain, Agno, CrewAI, LlamaIndex and Haystack are built on it.
 
@@ -253,7 +253,7 @@ def test_publishing_fails_open() -> None:
     assert publisher.data == []
 ```
 
-For integration tests, the kit finds two IQ-Stream servers: one with default settings and one with short timeouts and small limits (`SHORT_SETTINGS`). Each is the one `IQ_STREAM_TEST_URL` or `IQ_STREAM_TEST_SHORT_URL` names, else the one answering on `http://127.0.0.1:8080` or `:8081`, else a container started from `IQ_STREAM_TEST_IMAGE` (default `ghcr.io/neuron-core/iq-stream:1`). The pytest fixtures come from a plugin that a suite opts into in its top-level `conftest.py`, `tests/conftest.py` (pytest refuses `pytest_plugins` in `tests/integration/conftest.py` as soon as it collects all of `tests`):
+For integration tests, the kit finds two IQ-Stream servers: one with default settings and one with short timeouts and small limits (`SHORT_SETTINGS`). Each is the one `IQ_STREAM_TEST_URL` or `IQ_STREAM_TEST_SHORT_URL` names, else the one answering on `http://127.0.0.1:8080` or `:8081`, else a container started from `IQ_STREAM_TEST_IMAGE` (default `ghcr.io/iq-stream/iq-stream:1`). The pytest fixtures come from a plugin that a suite opts into in its top-level `conftest.py`, `tests/conftest.py` (pytest refuses `pytest_plugins` in `tests/integration/conftest.py` as soon as it collects all of `tests`):
 
 ```python
 # conftest.py

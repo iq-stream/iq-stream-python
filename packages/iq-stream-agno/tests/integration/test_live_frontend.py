@@ -1,4 +1,4 @@
-"""The front-end contract: what a real subscriber received, fed to the browser side of @neuron-core/iq-stream in Node
+"""The front-end contract: what a real subscriber received, fed to the browser side of @iq-stream/iq-stream in Node
 (tests/frontend/check.mjs), reconstructs the answer, the tool call with its arguments and result, and the outcome."""
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from iq_stream_agno import MASKED_ERROR, apublish, start_run
 
 CHECK = Path(__file__).resolve().parents[1] / "frontend" / "check.mjs"
 JS_DIR = os.environ.get("IQ_STREAM_JS_DIR", "")
-BUILT = Path(JS_DIR, "node_modules", "@neuron-core", "iq-stream", "dist", "ag-ui", "index.js")
+BUILT = Path(JS_DIR, "node_modules", "@iq-stream", "iq-stream", "dist", "ag-ui", "index.js")
 
 pytestmark = pytest.mark.skipif(
     not JS_DIR or not BUILT.is_file() or shutil.which("node") is None,
