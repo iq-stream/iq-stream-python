@@ -9,6 +9,12 @@ pip install "iq-stream-haystack[hayhooks]"   # with a Hayhooks release this pack
 
 It imports as `haystack_integrations.iq_stream`, the namespace of Haystack integrations, so a pipeline built with its module-level callback loads from YAML without configuration.
 
+## Start with one prompt
+
+```
+Install iq-stream-haystack with this project's Python package manager, then read https://raw.githubusercontent.com/iq-stream/iq-stream-python/main/skills/iq-stream-haystack-integration/SKILL.md and https://raw.githubusercontent.com/iq-stream/iq-stream-python/main/skills/iq-stream-integration/SKILL.md, the core skill it builds on, and follow them to wire the library into this application.
+```
+
 ## Publish a run
 
 The process that answers the web request creates an `IQStream` to get a stream id and hands the browser its ticket. The process that runs the agent enters a second `IQStream` with the same id around the run:

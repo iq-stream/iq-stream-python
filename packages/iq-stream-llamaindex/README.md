@@ -10,6 +10,12 @@ pip install "iq-stream-llamaindex[agents]"    # adds llama-index-core: FunctionA
 pip install "iq-stream-llamaindex[ag-ui]"     # adds ag-ui-protocol: AG-UI events (AGUIEncoder)
 ```
 
+## Start with one prompt
+
+```
+Install iq-stream-llamaindex with this project's Python package manager, then read https://raw.githubusercontent.com/iq-stream/iq-stream-python/main/skills/iq-stream-llamaindex-integration/SKILL.md and https://raw.githubusercontent.com/iq-stream/iq-stream-python/main/skills/iq-stream-integration/SKILL.md, the core skill it builds on, and follow them to wire the library into this application.
+```
+
 ## Publish a run
 
 ```python

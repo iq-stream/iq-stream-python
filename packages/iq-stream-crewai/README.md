@@ -8,6 +8,12 @@ It is a thin layer over the core client, [`iq-stream`](https://pypi.org/project/
 pip install iq-stream-crewai
 ```
 
+## Start with one prompt
+
+```
+Install iq-stream-crewai with this project's Python package manager, then read https://raw.githubusercontent.com/iq-stream/iq-stream-python/main/skills/iq-stream-crewai-integration/SKILL.md and https://raw.githubusercontent.com/iq-stream/iq-stream-python/main/skills/iq-stream-integration/SKILL.md, the core skill it builds on, and follow them to wire the library into this application.
+```
+
 ## Publish a crew
 
 ```python

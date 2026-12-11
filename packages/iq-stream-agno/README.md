@@ -10,6 +10,12 @@ pip install "iq-stream-agno[ag-ui]"   # AG-UI events, for CopilotKit and other A
 pip install "iq-stream-agno[os]"      # the AgentOS interface
 ```
 
+## Start with one prompt
+
+```
+Install iq-stream-agno with this project's Python package manager, then read https://raw.githubusercontent.com/iq-stream/iq-stream-python/main/skills/iq-stream-agno-integration/SKILL.md and https://raw.githubusercontent.com/iq-stream/iq-stream-python/main/skills/iq-stream-integration/SKILL.md, the core skill it builds on, and follow them to wire the library into this application.
+```
+
 ## Publish a run
 
 ```python

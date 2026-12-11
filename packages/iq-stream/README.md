@@ -8,6 +8,12 @@ It has one runtime dependency, `httpx`, and works in synchronous code, in thread
 pip install iq-stream
 ```
 
+## Start with one prompt
+
+```
+Install iq-stream with this project's Python package manager, then read https://raw.githubusercontent.com/iq-stream/iq-stream-python/main/skills/iq-stream-integration/SKILL.md and follow it to wire the library into this application.
+```
+
 ## Publish an answer
 
 ```python
