@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "iq-stream-haystack"
-version = "0.1.0"
+version = "0.1.1"
 description = "Publish Haystack agent and pipeline runs to browsers through an IQ-Stream server"
 readme = "README.md"
 license = "MIT"
