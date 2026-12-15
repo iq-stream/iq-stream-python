@@ -707,7 +707,7 @@ wheels = [
 
 [[package]]
 name = "hayhooks"
-version = "2.3.0"
+version = "2.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "docstring-parser" },
@@ -727,9 +727,9 @@ dependencies = [
     { name = "typer" },
     { name = "uvicorn" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/6c/68/9a976ae593ab6b145bcc75a0d6ff295014a63b8be9356f86901b388c5d47/hayhooks-2.3.0.tar.gz", hash = "sha256:878096a01f83dd0589a4e118406c63587204c1ba4c75e3661cba19157be360be", size = 16765463, upload-time = "2026-11-13T14:50:02.221Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d3/da/1cdfdade6de6dcfd08d8a743f78992d5319a469adf2e151013a78807d59f/hayhooks-2.5.0.tar.gz", hash = "sha256:2f944d56d4c220cf18c6f2fb898e0a206228d9f1d25a7dff3fca0a2ff9cf670a", size = 16911766, upload-time = "2026-11-27T15:33:56.859Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/50/38/da9452ccaedba89757a66754ef3ad4c2850fa726842533efc188a2ee1577/hayhooks-2.3.0-py3-none-any.whl", hash = "sha256:9949a45a797018515cda4b15c4c0bfc5c9bdc307369e0632b3a3b6e06ce01c0e", size = 235739, upload-time = "2026-11-13T14:50:00.533Z" },
+    { url = "https://files.pythonhosted.org/packages/ad/5e/062fe7e5ca18e1e7cb08488e2972c99d00e9c4ee78a4bfc635b99ed437bc/hayhooks-2.5.0-py3-none-any.whl", hash = "sha256:0784c0abcec13df9c0dd32327088bc3c32401c158b73ff8f163fbe53d9d57420", size = 250206, upload-time = "2026-11-27T15:33:54.644Z" },
 ]
 
 [[package]]
